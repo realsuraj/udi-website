@@ -6,7 +6,10 @@ read -r image
 read -r sequence
 read -r registry_user
 read -r registry_token
-[[ "$image" =~ ^ghcr\.io/realsuraj/promoter_website@sha256:[a-f0-9]{64}$ ]]
+if [[ ! "$image" =~ ^ghcr\.io/realsuraj/udi-website@sha256:[a-f0-9]{64}$ ]]; then
+  echo "Expected a ghcr.io/realsuraj/udi-website image pinned by SHA-256 digest." >&2
+  exit 1
+fi
 [[ "$sequence" =~ ^[0-9]+-[0-9]+$ && "$registry_user" =~ ^[a-zA-Z0-9_-]+$ ]]
 [[ -n "$registry_token" ]]
 

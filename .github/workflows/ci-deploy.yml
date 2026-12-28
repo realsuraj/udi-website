@@ -83,7 +83,11 @@ jobs:
         run: |
           set -eu
           [[ "$SERVER_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$SERVER_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
-          [[ "$SERVER_PORT" =~ ^[0-9]{1,5}$ && "$IMAGE" =~ ^ghcr\.io/realsuraj/promoter_website@sha256:[a-f0-9]{64}$ ]]
+          [[ "$SERVER_PORT" =~ ^[0-9]{1,5}$ ]]
+          if [[ ! "$IMAGE" =~ ^ghcr\.io/realsuraj/udi-website@sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Expected a ghcr.io/realsuraj/udi-website image pinned by SHA-256 digest."
+            exit 1
+          fi
           umask 077
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
