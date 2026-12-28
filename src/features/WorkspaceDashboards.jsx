@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, RefreshCw, Store, MapPin, Plane, Layers, Boxes, FileText, ChartNoAxesCombined } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, RefreshCw, Layers, Boxes, FileText, ChartNoAxesCombined } from 'lucide-react';
 import { financeApi, request } from '../core/api.js';
 import { businessDateKey } from '../core/businessTime.js';
-import { asmKey, statuses, titles, tone } from './fieldCalendar.js';
-import { fieldSummary, financeMonths } from './workspaceSummary.js';
+import { financeMonths } from './workspaceSummary.js';
 import './workspace-dashboards.css';
 
 const number = new Intl.NumberFormat('en-IN',{maximumFractionDigits:18}).format;
@@ -103,48 +102,4 @@ export function FinanceDashboard() {
   </Overview>;
 }
 
-function TrackerPanel({type,rows}) {
-  const travel=type==='travel';
-  const key=travel?'city':'brand';
-  const counts=new Map();
-  for(const r of rows) counts.set(r[key],(counts.get(r[key])||0)+1);
-  return <section className="panel"><header><h2>{titles[type]}</h2><a href={'#'+type}>Open tracker <ArrowUpRight/></a></header>
-    <div className="ws-status">{statuses[type].map(status=><div key={status}>
-      <span><i className={tone(status)}/>{status}</span><b>{rows.filter(row=>row.status===status).length}</b>
-    </div>)}</div>
-    <h3>{travel?'Trips by city':'Displays by brand'}</h3>
-    {rows.length?[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,5).map(([name,n])=>
-      <div key={name} className="ws-rank"><span>{name}</span><div><i className={travel?'ws-s0':'ws-s1'} style={{width:n/rows.length*100+'%'}}/></div><b>{n}</b></div>)
-      :<p>{travel?'No trips':'No displays'} in this selection.</p>}
-  </section>;
-}
-
-export function FieldOpsDashboard({year,setYear}) {
-  const report=useReport(year);
-  const [asm,setAsm]=useState('');
-  const data=report.data;
-  const people=new Map();
-  if(data) {
-    const accounts=new Map(data.travel.people.map(p=>[p.id,p.login]));
-    for(const r of [...data.travel.rows,...data.visibility.rows]) {
-      const login=accounts.get(r.asmId);
-      people.set(asmKey(r),r.asmName+(login?' ('+login+')':''));
-    }
-  }
-  const selected=people.has(asm)?asm:'';
-  const stats=data && fieldSummary(data,year,selected);
-  return <Overview title="Field Ops dashboard" year={year} setYear={y=>{setAsm('');setYear(y);}} report={report}
-    controls={<label>ASM <select value={selected} onChange={e=>setAsm(e.target.value)}><option value="">All</option>
-      {[...people].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,name])=><option key={id} value={id}>{name}</option>)}
-    </select></label>}>
-    {stats && <>
-      <Cards items={[[ 'Trips',stats.travel.length,Plane],['Store displays',stats.visibility.length,Store],
-        ['Marked live',stats.live,CalendarDays],['Cities',stats.cities,MapPin]]}/>
-      <section className="panel"><header><h2>Monthly coverage</h2></header>
-        <p>Each activity counts once in every month it spans. Annual totals count each record once, across all statuses.</p>
-        <Trend rows={stats.activity} series={{travel:'Trips',visibility:'Store displays'}}/>
-      </section>
-      <div className="ws-pair"><TrackerPanel type="travel" rows={stats.travel}/><TrackerPanel type="visibility" rows={stats.visibility}/></div>
-    </>}
-  </Overview>;
-}
+export { default as FieldOpsDashboard } from './FieldOpsDashboard.jsx';

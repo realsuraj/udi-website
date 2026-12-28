@@ -53,7 +53,7 @@ function VisibilityTimeline({year,month,rows,open,demo,add}) {
             const photo = demo ? row.image : photos[row.serial];
             const duration = displayDuration(row);
             return <button type="button" key={row.serial} className={'ft-visibility-card '+tone(row.status)}
-              aria-label={`${row.store}, type ${row.displayType || 'unspecified'}, duration ${duration}, brand ${row.brand || 'unspecified'}, ${row.status}`}
+              aria-label={`${row.store}, type ${row.displayType || 'unspecified'}, duration ${duration}, brand ${row.brand || 'unspecified'}, city ${row.city || 'unspecified'}, ${row.status}`}
               onClick={()=>open(row)}>
               <span className="ft-visibility-heading">
                 <b>{row.store}</b>
@@ -66,6 +66,7 @@ function VisibilityTimeline({year,month,rows,open,demo,add}) {
                 <span><LayoutGrid aria-hidden="true" /><span>{row.displayType || '—'}</span></span>
                 <span className="ft-visibility-duration"><Clock3 aria-hidden="true" /><span>{duration}</span></span>
                 <span className="ft-visibility-brand"><Tag aria-hidden="true" /><span>{row.brand || '—'}</span></span>
+                <span className="ft-visibility-city"><MapPin aria-hidden="true" /><span>{row.city || '—'}</span></span>
               </span>
             </button>;
           })}
@@ -376,11 +377,22 @@ function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,update
   }
   const details = [['ASM name',draft.asmName],[travel?'Travel city':'City',draft.city],['Zone',draft.zone || 'Unassigned'],
     ...(travel?[['From',draft.start],['To',draft.end],['Purpose',draft.purpose]]:[['Period',dates(draft)],['Brand',draft.brand],['Store name',draft.store],['Channel',draft.channel || 'Unassigned'],['Visibility',draft.displayType]])];
-  return <dialog ref={dialog} className="ft-dialog" aria-labelledby="ft-title" onCancel={event=>{event.preventDefault();if(!busy)close();}}>
+  return <dialog ref={dialog} className={'ft-dialog '+(!initial.serial&&!travel?'ft-dialog-create':'')} aria-labelledby={!initial.serial&&!travel?'ft-create-title':'ft-title'} onCancel={event=>{event.preventDefault();if(!busy)close();}}>
     <header><h2 id="ft-title">{initial.serial?(editing?'Edit ':'')+titles[tracker]+' #'+pad(initial.serial):travel?'Add trip':'Add display'}</h2>
       <button type="button" aria-label="Close" disabled={busy} onClick={close}><X/></button></header>
     <form onSubmit={submit}>
-      {editing?<fieldset disabled={busy} className="ft-form">
+      {editing&&!travel&&!initial.serial?<fieldset disabled={busy} className="ft-form ft-form-create">
+        <div className="ft-create-intro"><h2 id="ft-create-title">Display details</h2><p>Record the brand, store and type of display.</p></div>
+        <label className="wide">Outlet name<input required maxLength={160} placeholder="Enter outlet name" value={draft.store||''} onChange={event=>change('store',event.target.value)}/><small>{(draft.store||'').length}/160</small></label>
+        <div className="ft-assigned"><span>Assigned to</span><strong>{nameValue||user.name||'Select a person'}</strong></div>
+        {!draft.asmId&&<label className="wide">Assigned to<input required maxLength={200} value={draft.asmName||''} list="ft-person-names" autoComplete="off" placeholder="Enter name" onChange={event=>changeName(event.target.value)}/>
+          <datalist id="ft-person-names">{nameOptions.map(item=><option key={item.label} value={item.label}/>)}</datalist></label>}
+        <label>Zone<select value={draft.zone||''} onChange={event=>change('zone',event.target.value)}><option value="">Select zone</option>{zones.map(zone=><option key={zone}>{zone}</option>)}</select></label>
+        <IndiaCitySelect value={draft.city} existing={distinct(masters.stores,'city')} onChange={changeCity}/>
+        <MasterSelect label="Brand" value={draft.brand} options={masters.brands} canAdd={canAddMaster} maxLength={120} onChange={value=>change('brand',value)} onAdd={addBrand}/>
+        {field('displayType','Visibility type',80,['Gondola','Window','One-way','FSU'])}
+        <small className="ft-create-period">Display period: {dates(draft)}</small>
+      </fieldset>:editing?<fieldset disabled={busy} className="ft-form">
         {!travel && <label className="wide">Store name<input required maxLength={160} placeholder="Enter store name" value={draft.store||''} onChange={event=>change('store',event.target.value)}/></label>}
         <label className="wide">Name<input required maxLength={200} value={nameValue} readOnly={user.role==='ASM'} list="ft-person-names" autoComplete="off"
           placeholder="Enter name" onChange={event=>changeName(event.target.value)}/>
@@ -427,7 +439,7 @@ function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,update
       <footer>{!editing && !demo && user.role==='SUPER_ADMIN' &&
         <button disabled={busy} className="red ft-delete" type="button" onClick={deleteActivity}>Delete {travel?'trip':'display'}</button>}
         <button disabled={busy} type="button" onClick={close}>{editing?'Cancel':'Close'}</button>
-        {editing?<button key="save" disabled={busy} className="blue" type="submit">{busy?'Saving…':'Save activity'}</button>
+        {editing?<button key="save" disabled={busy} className="blue ft-save-display" type="submit">{busy?'Saving…':travel?'Save activity':'Save display'}</button>
         :<button key="edit" className="blue" type="button" onClick={()=>setEditing(true)}><Pencil/>Edit</button>}</footer>
     </form>
   </dialog>;
@@ -490,10 +502,10 @@ export default function FieldTrackers({tracker,user,previewOnly=false,selectedYe
     setMessage('');
   };
   function openNewEntry(date) {
-    const {brand,city,store}=filters;
+    const {brand,city,store,displayType}=filters;
     const zone=zones.includes(filters.zone)?filters.zone:undefined;
     const channel=channels.includes(filters.channel)?filters.channel:undefined;
-    setEntry({...(travel?{start:date,end:date}:displayPeriod(date.slice(0,7),1)),status:'Planned',brand,city,store,zone,channel,
+    setEntry({...(travel?{start:date,end:date}:displayPeriod(date.slice(0,7),1)),status:'Planned',brand,city,store,zone,channel,displayType,
       ...(user.role==='ASM'?{asmId:user.id,asmName:user.name}:{})});
   }
   function addDisplay(targetMonth=month) {
@@ -533,7 +545,7 @@ export default function FieldTrackers({tracker,user,previewOnly=false,selectedYe
         </select></label>
         {!!month && <button aria-label="Next month" disabled={year===9999 && month===12} onClick={()=>changeMonth(1)}><ChevronRight/></button>}
       </div>}
-      {Object.entries(travel?{city:'Travel city',zone:'Zone'}:{store:'Store name',brand:'Brand',city:'City',channel:'Channel',zone:'Zone'}).map(([field,label])=>
+      {Object.entries(travel?{city:'Travel city',zone:'Zone'}:{store:'Store name',brand:'Brand',displayType:'Type',city:'City',channel:'Channel',zone:'Zone'}).map(([field,label])=>
         <label key={field}>{label}<select aria-label={label} value={filters[field]||''} onChange={event=>changeFilter(field,event.target.value)}>
           <option value="">All</option>{(field==='zone'?[...zones,'Unassigned']:field==='channel'?[...channels,'Unassigned']:distinct(rows,field))
             .map(v=><option key={v}>{v}</option>)}</select></label>)}

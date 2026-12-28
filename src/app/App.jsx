@@ -5,7 +5,7 @@ import {
   DatabaseBackup, Eye, EyeOff, FileChartColumn, History, Images, LayoutDashboard, Lock,
   LogOut, MapPin, MessageSquareWarning, Moon, Package, PanelLeftClose, PanelLeftOpen,
   ReceiptIndianRupee, Route, Settings, ShieldCheck, SlidersHorizontal, Store, Sun,
-  UserCircle, UsersRound, Warehouse, ChartNoAxesCombined,
+  UserCircle, UsersRound, Warehouse, ChartNoAxesCombined, Tag,
 } from 'lucide-react';
 import { login, logout, restoreSession } from '../core/api.js';
 import { modules } from '../features/modules.js';
@@ -25,7 +25,7 @@ import BackupPage from '../features/BackupPage.jsx';
 import SettingsPage from '../features/SettingsPage.jsx';
 import FinancePage from '../features/FinancePage.jsx';
 import IncentivesPage from '../features/IncentivesPage.jsx';
-import { FieldOpsDashboard } from '../features/WorkspaceDashboards.jsx';
+const FieldOpsDashboard = React.lazy(() => import('../features/FieldOpsDashboard.jsx'));
 import { businessDateKey } from '../core/businessTime.js';
 import { titles as trackers } from '../features/fieldCalendar.js';
 import useTheme from './useTheme.js';
@@ -35,11 +35,12 @@ const inventoryViews = { inventory: 'back-office', 'inventory-back-office': 'bac
 const compactSidebarQuery = '(max-width: 760px)';
 const superAdminPages = ['users', 'field-users', 'admins', 'events', 'backup', 'settings', 'inventory-management', 'incentives'];
 const FieldTrackers = React.lazy(() => import('../features/FieldTrackers.jsx'));
+const FieldMasters = React.lazy(() => import('../features/FieldMasters.jsx'));
 const financePages = ['finance', 'finance-dashboard'];
-const fieldPages = ['field-dashboard', ...Object.keys(trackers)];
+const fieldPages = ['field-dashboard', 'brand-master', ...Object.keys(trackers)];
 const sharedPages = ['admins', 'settings', 'events', 'backup', 'users', 'field-users'];
 const workspaceForPage = page => fieldPages.includes(page) || page === 'field-users' ? 'field_ops' : financePages.includes(page) ? 'finance' : 'operations';
-const employerSections = [
+const employeeSections = [
   ['presence', 'Attendance', CalendarCheck],
   ['promoters', 'Promoters', UsersRound],
   ['promoter-photos', 'Photos', Images],
@@ -99,7 +100,7 @@ function InventoryMenu({ view, collapsed }) {
 
 function TrackerMenu({tracker,current,scope,collapsed,expandSidebar}) {
   const travel = tracker === 'travel';
-  const title = travel ? 'ASM Travel' : 'Store Visibility';
+  const title = travel ? 'Travel Tracker' : 'Store Visibility';
   const Icon = travel ? Route : Eye;
   const linksId = tracker + '-nav-links';
   const [expanded,setExpanded] = useState(current);
@@ -184,7 +185,7 @@ function Login({ onLogin, themeSwitch }) {
       </div>
       <div className="loginbody">
         <h1>Administrator sign in</h1>
-        <p>Sign in to your Operations, Finance or Field Ops workspace.</p>
+        <p>Sign in to your Pick &amp; Mix, Finance or TNV Trackers workspace.</p>
         <form onSubmit={submit}>
           <label>Username<div className="inputicon"><UserCircle /><input autoComplete="username" required
             value={username} onChange={event => setUsername(event.target.value)} placeholder="Enter username" /></div></label>
@@ -268,16 +269,17 @@ export default function App() {
   const isHo = user.role === 'HO';
   const isBrandManager = user.role === 'BRAND_MANAGER';
   const canTrack = isAsm || isHo || isBrandManager || isSuperAdmin || user.role === 'ADMIN';
+  const canManageField = isHo || isSuperAdmin || user.role === 'ADMIN';
   const canUseFinance = isFinance || isSuperAdmin || user.role === 'ADMIN';
-  const managerPages = isBrandManager ? ['visibility'] : isAsm || isHo ? fieldPages : isFinance ? financePages : isPromoterManager ? ['dashboard', 'promoters', 'presence', 'promoter-photos','promoter-issues'] :
+  const managerPages = isBrandManager ? ['visibility'] : isAsm ? fieldPages.filter(page => page !== 'brand-master') : isHo ? fieldPages : isFinance ? financePages : isPromoterManager ? ['dashboard', 'promoters', 'presence', 'promoter-photos','promoter-issues'] :
     isInventoryManager ? ['dashboard', 'inventory-back-office', 'inventory-kiosk', 'inventory', 'products'] : null;
   const page = managerPages ? (managerPages.includes(active) ? active : managerPages[0]) :
-    ((superAdminPages.includes(active) && !isSuperAdmin) || (financePages.includes(active) && !canUseFinance)) ? 'dashboard' : active;
+    ((superAdminPages.includes(active) && !isSuperAdmin) || (financePages.includes(active) && !canUseFinance) || (active === 'brand-master' && !canManageField)) ? 'dashboard' : active;
   const currentTrackerQuery = page === active ? trackerQuery : '';
   const inventoryView = inventoryViews[page];
-  const employerPage = employerSections.some(([value]) => value === page);
+  const employeePage = employeeSections.some(([value]) => value === page);
   const settingsPage = settingsSections.some(([value]) => value === page);
-  const employerNavigation = <SectionNavigation label="Employer sections" page={page} sections={employerSections} />;
+  const employeeNavigation = <SectionNavigation label="Employee sections" page={page} sections={employeeSections} />;
   const settingsNavigation = <SectionNavigation label="Settings sections" page={page} sections={settingsSections} />;
   const workspace = isSuperAdmin && sharedPages.includes(page) ? activeWorkspace : workspaceForPage(page);
   const WorkspaceIcon = workspace === 'field_ops' ? MapPin : workspace === 'finance' ? ChartNoAxesCombined : LayoutDashboard;
@@ -299,9 +301,9 @@ export default function App() {
           window.location.hash = { operations:'dashboard', finance:'finance', field_ops:'field-dashboard' }[event.target.value];
           if (window.matchMedia(compactSidebarQuery).matches) setCollapsed(true);
         }}>
-          <option value="operations">Operations</option>
+          <option value="operations">Pick &amp; Mix</option>
           <option value="finance">Finance</option>
-          <option value="field_ops">Field Ops</option>
+          <option value="field_ops">TNV Trackers</option>
         </select>
       </label>}
       <nav id="admin-navigation" aria-label="Admin navigation" onClick={event => {
@@ -317,13 +319,14 @@ export default function App() {
               <TrackerMenu key={tracker} tracker={tracker} current={page === tracker}
                 scope={trackerScope(tracker,page === tracker ? currentTrackerQuery : '')}
                 collapsed={collapsed} expandSidebar={() => setCollapsed(false)} />)}
+            {canManageField && <><div className="navlabel">Master lists</div><NavLink page={page} value="brand-master" icon={Tag}>Brand Master</NavLink></>}
           </> : <>
         <NavLink page={page} value="dashboard" icon={LayoutDashboard}>Dashboard</NavLink>
-        <div className="navlabel">Operations</div>
+        <div className="navlabel">Pick &amp; Mix</div>
         {Object.entries(modules).filter(([key]) => key !== 'promoters' && (!managerPages || managerPages.includes(key))).map(([key, module]) =>
           <React.Fragment key={key}>
             {key === 'products' && <InventoryMenu view={inventoryView} collapsed={collapsed} />}
-            <NavLink page={employerPage ? 'presence' : page} value={key} icon={icons[key]}>{module.title}</NavLink>
+            <NavLink page={employeePage ? 'presence' : page} value={key} icon={icons[key]}>{module.title}</NavLink>
           </React.Fragment>
         )}
         {isSuperAdmin && <>
@@ -347,7 +350,8 @@ export default function App() {
     <main className="content">
       {sessionError && <p className="error" role="alert">{sessionError}</p>}
       {page === 'finance-dashboard' && canUseFinance ? <FinancePage key={user.id}/> :
-        page === 'field-dashboard' && canTrack ? <FieldOpsDashboard key={user.id} year={fieldYear} setYear={setFieldYear}/> :
+        page === 'field-dashboard' && canTrack ? <React.Suspense fallback={<p role="status">Loading dashboard…</p>}><FieldOpsDashboard key={user.id} year={fieldYear} setYear={setFieldYear}/></React.Suspense> :
+        page === 'brand-master' && canManageField ? <React.Suspense fallback={<p role="status">Loading brands…</p>}><FieldMasters key={user.id} user={user}/></React.Suspense> :
         Object.hasOwn(trackers,page) && canTrack ? <React.Suspense fallback={<p role="status">Loading tracker…</p>}>
           <FieldTrackers key={user.id+page} user={user} tracker={page} selectedYear={fieldYear} onYearChange={setFieldYear}
             routeFilters={trackerScope(page,currentTrackerQuery)}
@@ -364,14 +368,14 @@ export default function App() {
         page === 'backup' ? <BackupPage key={user.id} navigation={settingsNavigation} /> :
         page === 'settings' ? <SettingsPage key={user.id} navigation={settingsNavigation} /> :
         page === 'events' ? <EventManagementPage onImported={imported} navigation={settingsNavigation} /> :
-        page === 'presence' ? <PresencePage navigation={employerNavigation} /> :
-        page === 'promoter-issues' ? <React.Suspense fallback={<>{employerNavigation}<p role="status">Loading issues…</p></>}>
-          <PromoterIssues navigation={employerNavigation} />
+        page === 'presence' ? <PresencePage navigation={employeeNavigation} /> :
+        page === 'promoter-issues' ? <React.Suspense fallback={<>{employeeNavigation}<p role="status">Loading issues…</p></>}>
+          <PromoterIssues navigation={employeeNavigation} />
         </React.Suspense> :
-        page === 'promoter-photos' ? <PromoterPhotosPage navigation={employerNavigation} /> :
+        page === 'promoter-photos' ? <PromoterPhotosPage navigation={employeeNavigation} /> :
         inventoryView ? <InventoryPage key={`inventory-${revision}`} view={inventoryView} /> : <>
-          <div className="pagehead"><h1>{employerPage ? 'Employer' : modules[page].title}</h1></div>
-          {employerPage && employerNavigation}
+          <div className="pagehead"><h1>{employeePage ? 'Employee' : modules[page].title}</h1></div>
+          {employeePage && employeeNavigation}
           {page === 'sales' && <SqlImport onImported={imported} />}
           <CrudPage key={`${page}-${revision}-${createPromoter}`} config={modules[page]} startCreating={isSuperAdmin && createPromoter && page === 'promoters'}
             canEditSales={page === 'sales' && isSuperAdmin}
