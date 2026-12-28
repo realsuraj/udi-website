@@ -94,5 +94,26 @@ jobs:
           printf '%s\n' "$SSH_KEY" | tr -d '\r' > "$work/key"
           printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$work/known_hosts"
           opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$work/known_hosts" -o ConnectTimeout=15)
-          printf '%s\n' "$IMAGE" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$GITHUB_ACTOR" "$REGISTRY_READ_TOKEN" | \
-            ssh -T -p "$SERVER_PORT" "${opts[@]}" "$SERVER_USER@$SERVER_HOST"
+          [[ -s "$work/key" && -s "$work/known_hosts" && -n "$REGISTRY_READ_TOKEN" ]] || {
+            echo "::error::Missing production SSH key, known hosts or registry token."
+            exit 1
+          }
+          echo "Image validated. Sending release to the server."
+          # Keep SSH diagnostics private and report only the stage and exit code.
+          log="$work/ssh.log"
+          if printf '%s\n' "$IMAGE" "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$GITHUB_ACTOR" "$REGISTRY_READ_TOKEN" | \
+            ssh -v -E "$log" -T -p "$SERVER_PORT" "${opts[@]}" "$SERVER_USER@$SERVER_HOST"; then
+            echo "Server release completed."
+          else
+            status=$?
+            if grep -q 'Authenticated to ' "$log"; then
+              echo "::error::SSH authenticated. The server release command returned $status. Check /usr/local/sbin/udi-frontend-release and its image allowlist."
+            elif grep -q 'Host key verification failed' "$log"; then
+              echo "::error::SSH host verification failed. Check SERVER_KNOWN_HOSTS."
+            elif grep -q 'Permission denied' "$log"; then
+              echo "::error::SSH authentication failed. Check the production deployment key and account."
+            else
+              echo "::error::SSH failed before authentication with status $status. Check the server address, port and key."
+            fi
+            exit "$status"
+          fi
