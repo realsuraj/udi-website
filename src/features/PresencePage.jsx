@@ -518,7 +518,7 @@ export default function PresencePage({ navigation }) {
     finally { setExporting(false); }
   }
   return <>
-    <div className="pagehead"><div><h1>Employer</h1><p>{month ? 'Monthly attendance sheet' : 'Daily attendance, store time and breaks'}</p></div>
+    <div className="pagehead"><div><h1>Employee</h1><p>{month ? 'Monthly attendance sheet' : 'Daily attendance, store time and breaks'}</p></div>
       <button type="button" className="plain" aria-haspopup="dialog" onClick={() => setShowBreakSettings(true)}><Settings />Break types</button></div>
     {navigation}
     <section className="panel table-panel presence-panel">

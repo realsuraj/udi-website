@@ -53,7 +53,7 @@ function VisibilityTimeline({year,month,rows,open,demo,add}) {
             const photo = demo ? row.image : photos[row.serial];
             const duration = displayDuration(row);
             return <button type="button" key={row.serial} className={'ft-visibility-card '+tone(row.status)}
-              aria-label={`${row.store}, type ${row.displayType || 'unspecified'}, duration ${duration}, brand ${row.brand || 'unspecified'}, ${row.status}`}
+              aria-label={`${row.store}, type ${row.displayType || 'unspecified'}, duration ${duration}, brand ${row.brand || 'unspecified'}, city ${row.city || 'unspecified'}, ${row.status}`}
               onClick={()=>open(row)}>
               <span className="ft-visibility-heading">
                 <b>{row.store}</b>
@@ -66,6 +66,7 @@ function VisibilityTimeline({year,month,rows,open,demo,add}) {
                 <span><LayoutGrid aria-hidden="true" /><span>{row.displayType || '—'}</span></span>
                 <span className="ft-visibility-duration"><Clock3 aria-hidden="true" /><span>{duration}</span></span>
                 <span className="ft-visibility-brand"><Tag aria-hidden="true" /><span>{row.brand || '—'}</span></span>
+                <span className="ft-visibility-city"><MapPin aria-hidden="true" /><span>{row.city || '—'}</span></span>
               </span>
             </button>;
           })}
@@ -490,10 +491,10 @@ export default function FieldTrackers({tracker,user,previewOnly=false,selectedYe
     setMessage('');
   };
   function openNewEntry(date) {
-    const {brand,city,store}=filters;
+    const {brand,city,store,displayType}=filters;
     const zone=zones.includes(filters.zone)?filters.zone:undefined;
     const channel=channels.includes(filters.channel)?filters.channel:undefined;
-    setEntry({...(travel?{start:date,end:date}:displayPeriod(date.slice(0,7),1)),status:'Planned',brand,city,store,zone,channel,
+    setEntry({...(travel?{start:date,end:date}:displayPeriod(date.slice(0,7),1)),status:'Planned',brand,city,store,zone,channel,displayType,
       ...(user.role==='ASM'?{asmId:user.id,asmName:user.name}:{})});
   }
   function addDisplay(targetMonth=month) {
@@ -533,7 +534,7 @@ export default function FieldTrackers({tracker,user,previewOnly=false,selectedYe
         </select></label>
         {!!month && <button aria-label="Next month" disabled={year===9999 && month===12} onClick={()=>changeMonth(1)}><ChevronRight/></button>}
       </div>}
-      {Object.entries(travel?{city:'Travel city',zone:'Zone'}:{store:'Store name',brand:'Brand',city:'City',channel:'Channel',zone:'Zone'}).map(([field,label])=>
+      {Object.entries(travel?{city:'Travel city',zone:'Zone'}:{store:'Store name',brand:'Brand',displayType:'Type',city:'City',channel:'Channel',zone:'Zone'}).map(([field,label])=>
         <label key={field}>{label}<select aria-label={label} value={filters[field]||''} onChange={event=>changeFilter(field,event.target.value)}>
           <option value="">All</option>{(field==='zone'?[...zones,'Unassigned']:field==='channel'?[...channels,'Unassigned']:distinct(rows,field))
             .map(v=><option key={v}>{v}</option>)}</select></label>)}

@@ -89,7 +89,7 @@ export default function PromoterIssues({ navigation }) {
   const [resolved,setResolved] = useState(false);
   const [revision,refresh] = useState(0);
   return <>
-    <div className="pagehead"><h1>Employer</h1></div>
+    <div className="pagehead"><h1>Employee</h1></div>
     {navigation}
     <div className="photo-toolbar">
       {[false,true].map(value=><button key={String(value)} aria-pressed={resolved===value}

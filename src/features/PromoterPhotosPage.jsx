@@ -154,7 +154,7 @@ export default function PromoterPhotosPage({ navigation }) {
   useEffect(() => { void load(kind); return () => pending.current?.abort(); }, [kind, revision]);
 
   return <>
-    <div className="pagehead"><h1>Employer</h1></div>
+    <div className="pagehead"><h1>Employee</h1></div>
     {navigation}
     <div className="photo-toolbar">
       <label>Photo type <select value={kind} onChange={event => setKind(event.target.value)}>

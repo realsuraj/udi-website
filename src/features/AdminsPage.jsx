@@ -7,7 +7,7 @@ const roleNames = { PROMOTER: 'Promoter', SUPER_ADMIN: 'Super admin', ADMIN: 'Ad
 const operationRoles = ['PROMOTER_MANAGER', 'INVENTORY_MANAGER'];
 const fieldRoles = ['HO', 'BRAND_MANAGER', 'ASM'];
 const assignableRoles = [...operationRoles, 'FINANCE', ...fieldRoles];
-const workspaceNames = { PROMOTER: 'Operations', PROMOTER_MANAGER: 'Operations', INVENTORY_MANAGER: 'Operations', FINANCE: 'Finance', HO: 'Field Ops', BRAND_MANAGER: 'Field Ops', ASM: 'Field Ops', ADMIN: 'All workspaces', SUPER_ADMIN: 'All workspaces' };
+const workspaceNames = { PROMOTER: 'Pick & Mix', PROMOTER_MANAGER: 'Pick & Mix', INVENTORY_MANAGER: 'Pick & Mix', FINANCE: 'Finance', HO: 'TNV Trackers', BRAND_MANAGER: 'TNV Trackers', ASM: 'TNV Trackers', ADMIN: 'All workspaces', SUPER_ADMIN: 'All workspaces' };
 
 export default function AdminsPage() {
   const repo = useMemo(() => repository('admins'), []);
@@ -89,7 +89,7 @@ export default function AdminsPage() {
           <button className="green" onClick={() => openEditor()}><Plus />Create account</button>
           <a className="plain" href="#promoters-new"><Plus />Create promoter</a>
           <label>Workspace <select value={workspaceFilter} onChange={event => { setWorkspaceFilter(event.target.value); setRoleFilter(''); }}>
-            <option value="">All workspaces</option>{['Operations', 'Finance', 'Field Ops', 'All workspaces'].map(workspace => <option key={workspace} value={workspace}>{workspace === 'All workspaces' ? 'Shared administrators' : workspace}</option>)}
+            <option value="">All workspaces</option>{['Pick & Mix', 'Finance', 'TNV Trackers', 'All workspaces'].map(workspace => <option key={workspace} value={workspace}>{workspace === 'All workspaces' ? 'Shared administrators' : workspace}</option>)}
           </select></label>
           <label>Role <select value={roleFilter} onChange={event => setRoleFilter(event.target.value)}>
             <option value="">All roles</option>{Object.keys(roleNames).filter(role => !workspaceFilter || workspaceNames[role] === workspaceFilter).map(role => <option key={role} value={role}>{roleNames[role]}</option>)}
