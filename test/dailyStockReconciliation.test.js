@@ -10,7 +10,10 @@ import { stockPeriod } from '../src/features/stockPeriod.js';
 test('calendar periods include just the chosen day, Monday week or month through today', () => {
   const range = (mode, date) => stockPeriod(mode, date, '2026-12-19');
   assert.deepEqual(range('Daily', '2026-12-02'), { from: '2026-12-02', to: '2026-12-02' });
-  assert.deepEqual(range('Weekly', '2026-01-04'), { from: '2025-12-29', to: '2026-01-04' });
+  assert.deepEqual(range('Weekly', '2026-01-04'), { from: '2026-01-04', to: '2026-01-04' });
+  assert.deepEqual(range('Weekly', '2025-12-29'), { from: '2025-12-29', to: '2026-01-03' });
+  assert.deepEqual(range('Weekly', '2026-01-03'), { from: '2025-12-29', to: '2026-01-03' });
+  assert.deepEqual(stockPeriod('Weekly', '2026-12-21', '2026-12-21'), { from: '2026-12-21', to: '2026-12-21' });
   assert.deepEqual(range('Weekly', '2026-12-14'), { from: '2026-12-14', to: '2026-12-19' });
   assert.deepEqual(range('Monthly', '2024-02-12'), { from: '2024-02-01', to: '2024-02-29' });
   assert.deepEqual(range('Monthly', '2026-12-01'), { from: '2026-12-01', to: '2026-12-19' });
@@ -36,6 +39,7 @@ test('daily reconciliation renders before the inventory snapshot and report load
     assert.match(initial, /<option value="Daily" selected="">Daily<\/option>/);
     assert.match(initial, /Weekly/);
     assert.match(initial, /Monthly/);
+    assert.match(initial, /Custom/);
     const { default: InventoryManagementPage, stockRows } = await server.ssrLoadModule('/src/features/InventoryManagementPage.jsx');
     const [balance, missing] = stockRows([
       { id: 'p', status: 'Active', unitsPerBox: 12, locationStocks: [{ locationId: 'a', stock: 7 }, { locationId: 'b', recorded: false }] }

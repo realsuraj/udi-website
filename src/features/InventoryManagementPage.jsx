@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { repository, request } from '../core/api.js';
 import { offsetDate, rangeLength, todayKey } from './dashboardAnalysis.js';
 import { childProductsFirst } from './productPricing.js';
@@ -49,6 +49,12 @@ export default function InventoryManagementPage({ managerView = false }) {
   const [search, setSearch] = useState('');
   const [lowOnly, setLowOnly] = useState(false);
   const [stockPage, setStockPage] = useState(0);
+  const [capture, setCapture] = useState('');
+  const [captureError, setCaptureError] = useState('');
+  const captureDialog = useRef(null);
+  useEffect(() => {
+    if (capture && captureDialog.current && !captureDialog.current.open) captureDialog.current.showModal();
+  }, [capture]);
   const days = rangeLength(period.from, period.to);
   const validPeriod = Number.isFinite(days) && days > 0 && period.to <= today;
   const activityValid = validPeriod && days <= 92;
@@ -91,6 +97,45 @@ export default function InventoryManagementPage({ managerView = false }) {
     return items.sort((a, b) => Number(b.actorRole === 'INVENTORY_MANAGER') - Number(a.actorRole === 'INVENTORY_MANAGER') || b.changes - a.changes || a.actorName.localeCompare(b.actorName));
   }, [activity, snapshot]);
   function refresh() { setRevision(value => value + 1); }
+  async function captureAllStock() {
+    setCaptureError('');
+    try {
+      const { toBlob } = await import('html-to-image');
+      const frame = document.createElement('section');
+      frame.className = 'analysis-dashboard panel inventory-review inventory-capture-frame';
+      const title = document.createElement('h2');
+      title.textContent = 'Stock management · All locations';
+      const caption = document.createElement('p');
+      caption.textContent = `${today} (IST) · ${rows.length} product-location balances · Store, back office and combined stock`;
+      const tableWrap = document.createElement('div');
+      tableWrap.className = 'inventory-review-table';
+      const table = document.createElement('table');
+      table.className = 'inventory-capture-table';
+      table.innerHTML = '<thead><tr><th>Product / SKU</th><th>Store name</th><th>Cartons</th><th>Pcs outside cartons</th><th>Back-office total (pcs)</th><th>Store (pcs)</th><th>Combined (pcs)</th></tr></thead>';
+      const body = document.createElement('tbody');
+      rows.forEach(row => {
+        const values = [`${row.product.name} · ${row.product.sku || row.product.role}`, row.site.locationName, row.product.unitsPerBox > 0 ? number(row.boxes) : '—', row.officeAvailable ? number(row.pcs) : '—', row.officeAvailable ? number(row.backOffice) : '—', row.kiosk == null ? '—' : number(row.kiosk), row.total == null ? '—' : number(row.total)];
+        const tr = document.createElement('tr');
+        values.forEach(value => { const td = document.createElement('td'); td.textContent = value; tr.append(td); });
+        body.append(tr);
+      });
+      table.append(body);
+      tableWrap.append(table);
+      frame.append(title, caption, tableWrap);
+      document.body.append(frame);
+      try {
+        const blob = await toBlob(frame, {
+          width: frame.offsetWidth,
+          height: frame.offsetHeight,
+          pixelRatio: 1.25,
+          skipFonts: true,
+          style: { position: 'static', left: 'auto', top: 'auto' },
+        });
+        if (!blob) throw new Error('Could not create stock image.');
+        setCapture(URL.createObjectURL(blob));
+      } finally { frame.remove(); }
+    } catch (error) { setCaptureError(error.message || 'Could not capture stock image.'); }
+  }
   const previousFrom = activityValid ? offsetDate(period.from, -days) : null;
   const previousTo = activityValid ? offsetDate(period.from, -1) : null;
   const loading = !snapshot && !snapshotError;
@@ -107,6 +152,7 @@ export default function InventoryManagementPage({ managerView = false }) {
           {Object.entries({ kiosk: 'Store · Pcs', office: 'Back office · Cartons & pcs', combined: 'Combined stock' }).map(([key, label]) =>
             <button type="button" key={key} aria-pressed={view === key} onClick={() => { setView(key); setStockPage(0); }}>{label}</button>)}
         </div>
+        <button type="button" className="plain" aria-label="Capture all locations" title="Capture all locations" onClick={captureAllStock}><Camera size={18} /></button>
       </header>
       {view === 'kiosk' ? <DailyStockReconciliation locations={snapshot?.locations || []} products={snapshot?.products || []}
         revision={revision} managerView={managerView} onCorrected={refresh} /> : <>
@@ -143,5 +189,6 @@ export default function InventoryManagementPage({ managerView = false }) {
         {(!activityValid || !activity || !comparison.length) && <tr><td colSpan={8} className="empty">{!activityValid ? 'Select a valid activity period.' : !activity && !activityError ? 'Loading activity…' : 'No recorded activity.'}</td></tr>}
       </tbody></table></div>
     </section>}
+    <dialog ref={captureDialog} className="dialog dashboard-screenshot-dialog" onClose={() => { if (capture) URL.revokeObjectURL(capture); setCapture(''); }}><header><h2>All locations stock image</h2><button type="button" onClick={() => captureDialog.current?.close()}>Close</button></header><div className="dashboard-screenshot-body">{capture ? <img src={capture} alt="Store, back-office, and combined stock across all locations" /> : captureError ? <p role="alert">{captureError}</p> : <p role="status">Capturing stock image…</p>}</div><footer>{capture && <a className="blue dashboard-screenshot-download" href={capture} download="udi-stock-all-locations.png">Download image</a>}</footer></dialog>
   </div>;
 }

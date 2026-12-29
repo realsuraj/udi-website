@@ -56,7 +56,7 @@ export function ShareChart({ rows, format = count, totalLabel, label, empty, ren
           const angle = (-90 + (slice.offset + slice.share / 2) * 360) * Math.PI / 180;
           return <text key={`percentage-${slice.id ?? 'other'}`} className="dashboard-share-percentage"
             x={80 + Math.cos(angle) * 46} y={80 + Math.sin(angle) * 46}
-            textAnchor="middle" dominantBaseline="central">{percent(slice.share)}</text>;
+            textAnchor="middle" dominantBaseline="central" fill="#fff">{percent(slice.share)}</text>;
         })}
       </svg>
       {!fullPie && <div className="dashboard-share-center" aria-hidden="true">

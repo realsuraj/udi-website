@@ -23,3 +23,14 @@
 .manager-dashboard-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .manager-dashboard-actions a { display: inline-flex; align-items: center; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 12px; }
 .manager-dashboard-actions a:hover { background: var(--row-hover); }
+
+.inventory-capture-frame { position: fixed; left: -100000px; top: 0; width: 1500px; max-width: none; padding: 24px; overflow: visible; color: var(--ink); }
+.inventory-capture-frame h2 { font-size: 24px; margin: 0 0 8px; }
+.inventory-capture-frame p { font-size: 13px; margin: 0 0 16px; }
+.inventory-capture-frame .inventory-review-table { overflow: visible; max-width: none; }
+.inventory-capture-frame .inventory-capture-table { width: 100%; table-layout: auto; font-size: 13px; }
+.inventory-capture-frame .inventory-capture-table th,
+.inventory-capture-frame .inventory-capture-table td { white-space: normal; padding: 10px 12px; }
+.inventory-review .dashboard-screenshot-dialog { width: min(1500px, calc(100vw - 32px)); max-width: calc(100vw - 32px); }
+.inventory-review .dashboard-screenshot-body { max-height: calc(100vh - 180px); overflow: auto; }
+.inventory-review .dashboard-screenshot-body img { width: 100%; height: auto; object-fit: contain; }

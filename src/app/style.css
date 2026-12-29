@@ -799,15 +799,20 @@ th .sort { min-height: auto; padding: 0; background: transparent; color: inherit
 .presence-fix span { color: var(--muted); font-size: 11px; }
 .presence-other { margin-top: 16px; font-size: 12px; color: var(--muted); }
 .presence-other h3 { font-size: 13px; }
-button.presence-photo { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; overflow: hidden; }
-.attendance-photos { display: grid; justify-items: center; width: max-content; max-width: 96px; }
+button.presence-photo { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; overflow: hidden; background: var(--field); }
+.attendance-photos { position: relative; display: inline-grid; place-items: center; width: 56px; height: 56px; }
 .attendance-photo-dots { display: flex; flex-wrap: wrap; justify-content: center; }
+.attendance-photo-dots-overlay { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); flex-wrap: nowrap; gap: 3px; padding: 2px 5px; border-radius: 999px; background: rgba(15, 23, 42, 0.55); z-index: 1; }
 .attendance-photo-dots button { display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+.attendance-photo-dots-overlay button { width: 12px; height: 12px; color: rgba(255, 255, 255, 0.85); }
 .attendance-photo-dots button::before { content: ''; width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
+.attendance-photo-dots-overlay button::before { width: 6px; height: 6px; }
 .attendance-photo-dots button[aria-pressed="true"] { color: var(--accent); }
+.attendance-photo-dots-overlay button[aria-pressed="true"] { color: #ffffff; }
 .attendance-photo-dots button[aria-pressed="true"]::before { background: currentColor; }
 .attendance-photo-dots button:hover { background: var(--field); }
-.presence-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.attendance-photo-dots-overlay button:hover { background: rgba(255, 255, 255, 0.2); }
+.presence-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .presence-photo .photo-placeholder { min-height: 0; }
 .presence-evidence { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; text-decoration: underline; white-space: nowrap; }
 .presence-evidence-dialog { width: min(460px,calc(100% - 32px)); padding: 0; border: 0; }

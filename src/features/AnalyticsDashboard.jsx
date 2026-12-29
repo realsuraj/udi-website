@@ -10,6 +10,7 @@ import { ShareChart, Timeline } from './DashboardCharts.jsx';
 import { dashboardChartColor } from './dashboardChartColors.js';
 import { productRole } from './productPricing.js';
 import KioskPresenceCharts from './KioskPresenceCharts.jsx';
+import DashboardScreenshots from './DashboardScreenshots.jsx';
 import './analytics-dashboard.css';
 
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -345,6 +346,7 @@ function LowStockChart({ products, kiosk, locations, locationIds, revision, load
         Below minimum only
       </label>
     </div>
+    {office && !current && <span hidden data-stock-loading />}
     {current?.error ? <Empty>Stock data is unavailable. Use Refresh to retry.</Empty>
       : rows ? <>
         {visible.length > 0 && <div className="dashboard-low-stock-bars" role="list" aria-label="Remaining stock by product and store">
@@ -435,6 +437,7 @@ function presetRange(days) {
 }
 
 export default function AnalyticsDashboard({ revision }) {
+  const dashboard = useRef(null);
   const [period, setPeriod] = useState(() => presetRange(7));
   const [kiosk, setKiosk] = useState('');
   const [promoterId, setPromoterId] = useState('');
@@ -542,7 +545,7 @@ export default function AnalyticsDashboard({ revision }) {
       revision={refresh} loading={loading} />,
   };
 
-  return <div className="analysis-dashboard" aria-busy={loading}>
+  return <div ref={dashboard} className="analysis-dashboard" aria-busy={loading}>
     <div className="pagehead dashboard-pagehead">
       <div><h1>Dashboard</h1><p>Sales, promoter activity and store inventory</p></div>
       <div className="dashboard-refresh">
@@ -553,13 +556,13 @@ export default function AnalyticsDashboard({ revision }) {
       </div>
     </div>
     <section className="panel dashboard-filters" aria-label="Dashboard filters">
-      <div className="dashboard-filter-fields">
+      <div className="dashboard-filter-fields dashboard-filter-primary dashboard-filter-day">
         <label>Reporting day<select value={oneDay ? period.from : ''} onChange={event => selectDay(event.target.value)}>
           <option value="" disabled>Select a day</option>
           {recentDays.map(day => <option key={day} value={day}>{day === today ? 'Today · ' + date(day) : date(day)}</option>)}
         </select></label>
       </div>
-      <div className="dashboard-filter-fields">
+      <div className="dashboard-filter-fields dashboard-filter-primary dashboard-filter-range">
         <label>Reporting range<select value={oneDay ? '' : period.preset ?? ''} onChange={event => setPeriod(presetRange(Number(event.target.value)))}>
           <option value="" disabled>Select a range</option>
           {[7, 30, 90].map(days => <option key={days} value={days}>Last {days} days</option>)}
@@ -582,6 +585,9 @@ export default function AnalyticsDashboard({ revision }) {
         <label>Chart grouping<select value={grouping} onChange={event => setOption('grouping', event.target.value)}>
           <option value="auto">Automatic</option><option value="1">Daily</option><option value="7">7-day groups</option><option value="30">30-day groups</option>
         </select></label>
+        <DashboardScreenshots dashboard={dashboard} disabled={!valid || loading || !stats || !attendance}
+          period={periodLabel} store={kiosk ? locationNames.get(kiosk) || kiosk : 'All stores'}
+          promoter={promoterId ? promoterNames.get(promoterId)?.name || promoterId : 'All promoters'} />
       </div>
     </section>
     {Boolean(data.failed?.length) && <p className="error" role="alert">Could not load {data.failed.join(', ')}. Use Refresh to try again.</p>}

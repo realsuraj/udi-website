@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Download, Eye, List, LoaderCircle, RefreshCw, Settings, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Eye, List, LoaderCircle, RefreshCw, Settings, Trash2, X } from 'lucide-react';
 import { recordReportExport, request } from '../core/api.js';
 import SqlImport from './SqlImport.jsx';
 import { DeletePhotoAction, PhotoImage } from './PromoterPhotosPage.jsx';
@@ -47,10 +47,10 @@ function AttendancePhotos({row,onOpen}) {
   return <div className="attendance-photos">
     <button type="button" className="presence-photo"
       aria-label={`Open attendance photo ${index+1} of ${urls.length} for ${row.promoter}`}
-      onClick={() => onOpen(photo)}>
+      onClick={() => onOpen({...photo, urls, index})}>
       <PhotoImage key={photo.imageUrl} photo={photo} thumbnail compact />
     </button>
-    {urls.length > 1 && <div className="attendance-photo-dots" role="group" aria-label={`Photos for ${row.promoter}`}>
+    {urls.length > 1 && <div className="attendance-photo-dots attendance-photo-dots-overlay" role="group" aria-label={`Photos for ${row.promoter}`}>
       {urls.map((url,i) => <button key={url} type="button" aria-pressed={i===index}
         aria-label={`Show photo ${i+1} of ${urls.length}`} onClick={() => setSelectedUrl(url)} />)}
     </div>}
@@ -59,12 +59,40 @@ function AttendancePhotos({row,onOpen}) {
 
 function PunchPhotoDialog({photo,onClose,onDeleted}) {
   const dialog=useRef(null);
+  const urls = photo.urls?.length ? photo.urls : [photo.imageUrl];
+  const [index,setIndex] = useState(() => Math.min(Math.max(0, photo.index ?? 0), urls.length - 1));
+  const safeIndex = Math.min(Math.max(0, index), urls.length - 1);
+  const current = {...photo, imageUrl:urls[safeIndex]};
   useEffect(() => { dialog.current.showModal(); },[]);
-  return <dialog className="dialog photo-dialog" ref={dialog} onClose={onClose} aria-label="Attendance photo">
-    <header><h2>{photo.promoterName} · {photo.date}</h2></header>
-    <div className="photo-detail-body"><div className="photo-detail-image"><PhotoImage photo={photo} /></div></div>
+  useEffect(() => { setIndex(Math.min(Math.max(0, photo.index ?? 0), urls.length - 1)); },[photo.index, urls.length]);
+  const goPrev = () => setIndex(i => (i - 1 + urls.length) % urls.length);
+  const goNext = () => setIndex(i => (i + 1) % urls.length);
+  const handleKeyDown = event => {
+    if (urls.length <= 1) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); goPrev(); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); goNext(); }
+  };
+  return <dialog className="dialog photo-dialog" ref={dialog} onClose={onClose} onKeyDown={handleKeyDown} aria-label="Attendance photo">
+    <header>
+      <h2>{photo.promoterName} · {photo.date}{urls.length > 1 ? ` (${safeIndex+1} / ${urls.length})` : ''}</h2>
+    </header>
+    <div className="photo-detail-body">
+      {urls.length > 1 && <div className="attendance-photo-dots photo-dialog-dots" role="group" aria-label={`Photos for ${photo.promoterName}`}>
+        {urls.map((url,i) => <button key={url} type="button" aria-pressed={i===safeIndex}
+          aria-label={`Show photo ${i+1} of ${urls.length}`} onClick={() => setIndex(i)} />)}
+      </div>}
+      <div className="photo-detail-image">
+        {urls.length > 1 && <button type="button" className="photo-nav-arrow photo-nav-prev" onClick={goPrev} aria-label="Previous photo">
+          <ChevronLeft size={22} aria-hidden="true" />
+        </button>}
+        <PhotoImage key={current.imageUrl} photo={current} />
+        {urls.length > 1 && <button type="button" className="photo-nav-arrow photo-nav-next" onClick={goNext} aria-label="Next photo">
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>}
+      </div>
+    </div>
     <form method="dialog"><footer>
-      <DeletePhotoAction photo={photo} onDeleted={onDeleted} />
+      <DeletePhotoAction photo={current} onDeleted={onDeleted} />
       <button className="plain" autoFocus>Close</button>
     </footer></form>
   </dialog>;
@@ -441,7 +469,13 @@ export default function PresencePage({ navigation }) {
       const remaining = urls.filter(url => url !== photo.imageUrl);
       return {...row, punchInPhotoUrls:remaining, punchInPhotoUrl:remaining[0] ?? null};
     }));
-    setSelectedPhoto(null);
+    setSelectedPhoto(current => {
+      if (!current) return null;
+      const remaining = (current.urls ?? [current.imageUrl]).filter(url => url !== photo.imageUrl);
+      if (!remaining.length) return null;
+      const nextIndex = Math.min(current.index ?? 0, remaining.length - 1);
+      return {...current, urls:remaining, imageUrl:remaining[nextIndex], index:nextIndex};
+    });
   }
   async function deleteAttendance(row) {
     const record = `${row.promoter} on ${row.date}`;

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { recordProductPhysicalCount, request } from '../core/api.js';
 import RowActions from '../shared/RowActions.jsx';
-import { todayKey } from './dashboardAnalysis.js';
+import { rangeLength, todayKey } from './dashboardAnalysis.js';
 import { stockPeriod } from './stockPeriod.js';
 import { ProductImage } from './ProductTableCells.jsx';
 import { KioskStockDialog } from './InventoryPage.jsx';
@@ -12,6 +12,16 @@ const number = new Intl.NumberFormat('en-IN').format;
 const timestamp = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
 const signed = value => `${value > 0 ? '+' : ''}${number(value)}`;
 
+function PhysicalCount({ row }) {
+  const count = row.latestTally || row.previousTally;
+  if (!count) return 'Not counted';
+  return <>
+    <strong>{number(count.physical)}</strong>
+    <small>{timestamp.format(new Date(count.at))} IST</small>
+    <small>{row.latestTally ? count.actor : 'Before selected period'}</small>
+  </>;
+}
+
 export default function DailyStockReconciliation({ locations, products = [], revision, managerView = false, onCorrected }) {
   const today = todayKey();
   const [period, setPeriod] = useState({ from: today, to: today });
@@ -20,7 +30,12 @@ export default function DailyStockReconciliation({ locations, products = [], rev
   function selectPeriod(nextMode, date) {
     setMode(nextMode);
     setAnchor(date);
-    setPeriod(stockPeriod(nextMode, date, today));
+    if (nextMode !== 'Custom') setPeriod(stockPeriod(nextMode, date, today));
+  }
+  function selectCustomRange(from, to) {
+    setMode('Custom');
+    setAnchor(to || from);
+    setPeriod({ from, to });
   }
   const [location, setLocation] = useState('');
   const [report, setReport] = useState(null);
@@ -31,7 +46,7 @@ export default function DailyStockReconciliation({ locations, products = [], rev
   const [message, setMessage] = useState('');
   const locationId = locations.some(row => row.id === location) ? location : locations[0]?.id;
   const { from, to } = period;
-  const valid = from && to && from <= to && to <= today && locationId;
+  const valid = rangeLength(from, to) > 0 && to <= today && !!locationId;
   const path = valid && (managerView ? '/admin/inventory-dashboard/reconciliation?' : '/admin/inventory-management/reconciliation?') + new URLSearchParams({ from, to, locationId });
   useEffect(() => {
     if (!path) return;
@@ -59,7 +74,7 @@ export default function DailyStockReconciliation({ locations, products = [], rev
     const product = productsById.get(row.productId);
     const site = product?.locationStocks?.find(stock => stock.locationId === locationId);
     return <RowActions label={`More actions for ${row.name}`} items={[
-      { label: 'Add correction', icon: Pencil, disabled: saving || !product || !isProductAvailableAt(product, locationId), onSelect: () => {
+      { label: 'Add correction', icon: Pencil, disabled: saving || to !== today || !product || !isProductAvailableAt(product, locationId), onSelect: () => {
         setMessage('');
         setCorrection({ product, location: locations.find(store => store.id === locationId), stock: site?.stock ?? 0, missing: !site || site.recorded === false });
       } },
@@ -82,12 +97,21 @@ export default function DailyStockReconciliation({ locations, products = [], rev
   return <>
     <div className="dashboard-filter-fields inventory-review-tools">
       <label>Period<select value={mode} onChange={event => selectPeriod(event.target.value, anchor || today)}>
-        {['Daily', 'Weekly', 'Monthly'].map(label => <option key={label} value={label}>{label}</option>)}
+        {['Daily', 'Weekly', 'Monthly', 'Custom'].map(label => <option key={label} value={label}>{label}</option>)}
       </select></label>
-      {mode === 'Monthly'
+      {mode === 'Custom' ? <>
+        <label>From (IST)<input type="date" value={from} max={today} onChange={event => {
+          const nextFrom = event.target.value;
+          selectCustomRange(nextFrom, nextFrom > to ? nextFrom : to);
+        }} /></label>
+        <label>To (IST)<input type="date" value={to} min={from} max={today} onChange={event => {
+          const nextTo = event.target.value;
+          selectCustomRange(nextTo && nextTo < from ? nextTo : from, nextTo);
+        }} /></label>
+      </> : mode === 'Monthly'
         ? <label>Month (IST)<input type="month" value={anchor.slice(0, 7)} max={today.slice(0, 7)}
             onChange={event => selectPeriod(mode, event.target.value ? event.target.value + '-01' : '')} /></label>
-        : <label>{mode === 'Weekly' ? 'Any day in week (Mon–Sun)' : 'Date (IST)'}<input type="date" value={anchor} max={today}
+        : <label>{mode === 'Weekly' ? 'Stock week (Mon–Sat)' : 'Date (IST)'}<input type="date" value={anchor} max={today}
             onChange={event => selectPeriod(mode, event.target.value)} /></label>}
       <label>Store name<select value={locationId || ''} onChange={event => setLocation(event.target.value)}><option value="" disabled>Select store</option>{locations.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
       <label>Product or SKU<input value={search} placeholder="Search products" onChange={event => setSearch(event.target.value)} /></label>
@@ -95,7 +119,9 @@ export default function DailyStockReconciliation({ locations, products = [], rev
     </div>
     {message && <p className="inventory-success" role="status">{message}</p>}
     {valid && <p className="dashboard-neutral" aria-live="polite">{from === to ? from : from + ' to ' + to} (IST)
-      {to === today && ' · Through now'}{data?.available && ' · ' + number(rows.length) + ' products'}</p>}
+      {to === today && ' · Through now'}{data?.available && ' · ' + number(rows.length) + ' products'}
+      {mode === 'Weekly' && new Date(anchor).getUTCDay() === 0 && ' · Sunday only'}
+      {to < today && ' · Select a period ending today to add a correction.'}</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {data && (!data.available || data.partial) && !varianceOnly && <>
       <h3>Confirmed sales before stock tracking</h3>
@@ -118,7 +144,7 @@ export default function DailyStockReconciliation({ locations, products = [], rev
               <td>{productCell(row)}</td><td>{number(row.opening)}</td><td>{number(row.inward)}</td><td>{number(row.salesOutward)}</td>
               <td><strong>{number(row.systemClosing)}</strong></td><td>{signed(row.systemClosing - row.opening)}</td>
               <td>{signed(row.reversals + row.adjustments)}</td><td><strong>{number(row.expectedClosing)}</strong></td><td className={row.tallyAdjustment ? 'inventory-review-low' : ''}>{signed(row.tallyAdjustment)}</td>
-              <td>{row.latestTally ? <strong>{number(row.latestTally.physical)}</strong> : 'Not counted'}</td>
+              <td><PhysicalCount row={row} /></td>
               <td>{actions(row)}</td>
             </tr>)}
             {!rows.length && <tr><td className="empty" colSpan={11}>No products match the filters.</td></tr>}

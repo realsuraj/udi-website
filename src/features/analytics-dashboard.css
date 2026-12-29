@@ -67,6 +67,14 @@
 .dashboard-filter-fields :is(input, select), .dashboard-chart-tools select { min-height: 34px; padding-block: 4px; border-radius: 5px; font-size: 12px; }
 .dashboard-filter-fields select { width: clamp(130px, 16vw, 205px); }
 .dashboard-filters .dashboard-filter-fields { gap: 8px 12px; }
+.dashboard-filters .dashboard-filter-primary { flex: 0 0 auto; width: auto; }
+.dashboard-filters .dashboard-filter-day,
+.dashboard-filters .dashboard-filter-range { display: flex; }
+.dashboard-filters .dashboard-filter-day select,
+.dashboard-filters .dashboard-filter-range select { width: 156px; }
+.dashboard-filters > .dashboard-filter-fields:not(.dashboard-filter-primary) input { width: 118px; }
+.dashboard-filters > .dashboard-filter-fields:not(.dashboard-filter-primary) select { width: 150px; }
+.dashboard-filters .dashboard-filter-fields:last-child { flex: 1 1 auto; }
 .dashboard-filters .dashboard-filter-fields select { width: clamp(118px, 11vw, 175px); }
 
 .dashboard-comparison { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; margin-block: 14px 9px; font-size: 12px; color: var(--muted); }

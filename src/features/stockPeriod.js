@@ -5,8 +5,10 @@ export function stockPeriod(mode, anchor, today) {
   const date = new Date(anchor);
   let from = anchor, to = anchor;
   if (mode === 'Weekly') {
-    from = offsetDate(anchor, -((date.getUTCDay() + 6) % 7));
-    to = offsetDate(from, 6);
+    // Sunday is outside the Monday–Saturday stock week.
+    if (date.getUTCDay() === 0) return { from: anchor, to: anchor };
+    from = offsetDate(anchor, 1 - date.getUTCDay());
+    to = offsetDate(from, 5);
   } else if (mode === 'Monthly') {
     from = anchor.slice(0, 7) + '-01';
     date.setUTCMonth(date.getUTCMonth() + 1, 0);
