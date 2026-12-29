@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 const result=await build({
   stdin:{loader:'jsx',resolveDir:process.cwd(),contents:`
@@ -23,6 +23,7 @@ const result=await build({
   define:{'import.meta.env.VITE_API_BASE_URL':'""','process.env.NODE_ENV':'"production"'}
 });
 const source=ext=>result.outputFiles.find(file=>file.path.endsWith(ext)).text;
-writeFileSync('../Tracker-Preview.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+mkdirSync('../outputs/previews', { recursive: true });
+writeFileSync('../outputs/previews/Tracker-Preview.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASM Travel & Store Visibility · Preview</title><style>${source('.css')}</style></head>
 <body><div id="root"></div><script>${source('.js').replaceAll('</script','<\\/script')}</script></body></html>`);
