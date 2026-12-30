@@ -25,7 +25,10 @@ const fieldLabels = {
   presenceAdded: 'Check-ins added', presenceSkipped: 'Check-ins skipped', presenceUpdated: 'Checkouts added',
   location: 'Store name', locationName: 'Store name', locationId: 'Store ID',
   locationIds: 'Store IDs', saleLocation: 'Store name', stockByLocation: 'Stock by store',
-  kioskStock: 'Store units', boxes: 'Cartons', pcs: 'Pcs', looseMinis: 'Pcs',
+  kioskStock: 'Kiosk units', boxes: 'Cartons', pcs: 'Pcs', looseMinis: 'Pcs',
+  boxesSent: 'Cartons sent', pcsSent: 'Pcs sent', unitsSent: 'Units sent',
+  unitsPerBox: 'Units per carton', expectedCount: 'Expected count',
+  physicalCount: 'Physical count', source: 'Source', balance: 'Area',
   mondayOnly: 'Monday-only promoter inventory updates',
 };
 const emptyFilter = { from: '', to: '', action: '', resource: '', outcome: '', search: '' };
@@ -61,6 +64,24 @@ function Options({values}) {
   return Object.entries(values).map(([value, text]) => <option key={value} value={value}>{text}</option>);
 }
 
+function inventoryArea(changes, metadata) {
+  if (metadata.unitsSent != null) return 'Back office → Kiosk (Transfer)';
+  const balance = String(metadata.balance || '').toUpperCase();
+  if (balance === 'BACK_OFFICE') return 'Back office';
+  if (balance === 'KIOSK') return 'Kiosk';
+  const fields = new Set(changes.map(change => change.field));
+  const hasBackOffice = fields.has('boxes') || fields.has('pcs') || fields.has('looseMinis');
+  const hasKiosk = fields.has('kioskStock');
+  if (hasBackOffice && hasKiosk) return 'Back office & Kiosk';
+  if (hasBackOffice) return 'Back office';
+  if (hasKiosk) return 'Kiosk';
+  if (fields.has('minimumStock') || fields.has('backOfficeMinimumStock') || fields.has('totalMinimumStock')) {
+    return 'Minimum stock';
+  }
+  if (fields.has('unitsPerBox')) return 'Pack size';
+  return 'Inventory';
+}
+
 function EventDetails({id}) {
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState('');
@@ -76,15 +97,39 @@ function EventDetails({id}) {
   if (!detail) return <p className="audit-details" role="status">Loading event details…</p>;
   const { changes, details } = detail.payload;
   const { changedRecords, ...metadata } = details;
-  const entries = Object.entries(metadata).filter(([key, value]) => key !== 'additionalChangedRecords' || value > 0);
+  const isInventory = detail.resource === 'INVENTORY';
+  const hiddenInventoryKeys = new Set([
+    'additionalChangedRecords', 'location', 'locationName', 'saleLocation',
+    'locationId', 'locationIds', 'balance',
+  ]);
+  const entries = Object.entries(metadata).filter(([key, value]) =>
+    (key !== 'additionalChangedRecords' || value > 0) &&
+    (!isInventory || !hiddenInventoryKeys.has(key))
+  );
+  const inventoryLocation =
+    metadata.location ||
+    metadata.locationName ||
+    metadata.saleLocation ||
+    metadata.locationId ||
+    (Array.isArray(metadata.locationIds) && metadata.locationIds.length ? formatted(metadata.locationIds) : null) ||
+    'All locations';
   return <section className="audit-details" id={'audit-details-' + id} aria-label={'Event ' + id + ' details'}>
-    <dl className="audit-metadata">
-      <div><dt>Event ID</dt><dd>{id}</dd></div>
-      <div><dt>Account role</dt><dd>{actorRoles[detail.actorRole] || detail.actorRole}</dd></div>
-      <div><dt>Actor ID</dt><dd>{detail.actorId}</dd></div>
-      {detail.recordId && <div><dt>Record ID</dt><dd>{detail.recordId}</dd></div>}
-      <div><dt>Recorded at (UTC)</dt><dd><time dateTime={detail.occurredAt}>{detail.occurredAt}</time></dd></div>
-    </dl>
+    {isInventory ? (
+      <dl className="audit-metadata">
+        <div><dt>Location</dt><dd>{inventoryLocation}</dd></div>
+        <div><dt>Area</dt><dd>{inventoryArea(changes, metadata)}</dd></div>
+        {detail.recordLabel && <div><dt>Product</dt><dd>{detail.recordLabel}</dd></div>}
+        {entries.map(([key, value]) => <div key={key}><dt>{label(key)}</dt><dd>{formatted(value)}</dd></div>)}
+      </dl>
+    ) : (
+      <dl className="audit-metadata">
+        <div><dt>Event ID</dt><dd>{id}</dd></div>
+        <div><dt>Account role</dt><dd>{actorRoles[detail.actorRole] || detail.actorRole}</dd></div>
+        <div><dt>Actor ID</dt><dd>{detail.actorId}</dd></div>
+        {detail.recordId && <div><dt>Record ID</dt><dd>{detail.recordId}</dd></div>}
+        <div><dt>Recorded at (UTC)</dt><dd><time dateTime={detail.occurredAt}>{detail.occurredAt}</time></dd></div>
+      </dl>
+    )}
     {!!changes.length && <div className="audit-changes">
       <h3>Field changes</h3>
       <table><thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
@@ -92,7 +137,7 @@ function EventDetails({id}) {
           <td>{formatted(change.before)}</td><td>{formatted(change.after)}</td></tr>)}</tbody>
       </table>
     </div>}
-    {!!entries.length && <dl className="audit-metadata audit-event-data">
+    {!isInventory && !!entries.length && <dl className="audit-metadata audit-event-data">
       {entries.map(([key, value]) => <div key={key}><dt>{label(key)}</dt><dd>{formatted(value)}</dd></div>)}
     </dl>}
     {!!changedRecords?.length && <div className="audit-changes">
