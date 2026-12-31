@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { financeMonths, fieldSummary } from '../src/features/workspaceSummary.js';
+import { financeMonths } from '../src/modules/finance/dashboard/financeMonths.js';
+import { fieldSummary } from '../src/modules/tnv-trackers/dashboard/workspaceSummary.js';
 
 test('calendar coverage counts each record once per overlapping month and once per year',()=>{
   const trip={serial:1,asmId:'a',city:'Pune',start:'2025-12-28',end:'2026-02-01',status:'Completed'};

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TextReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
-import { FINANCE_HEADERS, readFinanceRows } from '../src/features/financeImportRows.js';
+import { FINANCE_HEADERS, readFinanceRows } from '../src/modules/finance/imports/domain/financeImportRows.js';
 
 async function rowsOf(file) {
   const rows = [];

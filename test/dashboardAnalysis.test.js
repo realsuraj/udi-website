@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { saleDateKey, saleTimeKey } from '../src/core/businessTime.js';
-import { analyzePresence, analyzeSales, analyzeStock, analyzeStockHistory, analyzeUnitsSold, analyzeProductTrend, productPerformancePacks, dashboardLocationScope, inventoryProductStock, dayDate, latestProductSaleDate, offsetDate, prepareDashboardSales, rangeLength, shareBreakdown } from '../src/features/dashboardAnalysis.js';
+import { analyzePresence, analyzeSales, analyzeStock, analyzeStockHistory, analyzeUnitsSold, analyzeProductTrend, productPerformancePacks, dashboardLocationScope, inventoryProductStock, dayDate, latestProductSaleDate, offsetDate, prepareDashboardSales, rangeLength, shareBreakdown } from '../src/modules/pick-and-mix/dashboard/domain/dashboardAnalysis.js';
 
 test('stock chart legend can rank location balances from lowest to highest', () => {
   const rows = [
@@ -283,7 +283,7 @@ test('kiosk time aggregates by promoter and respects kiosk and period filters', 
     [['p', 2800, 320], ['q', 0, 200]]);
   assert.deepEqual([stats.kioskInSeconds, stats.kioskOutSeconds], [2800, 520]);
   assert.deepEqual(stats.buckets.map(bucket => stats.gpsByPromoter.get('p').get(bucket.first)),
-    [{ inside: 1400, outside: 320 }, { inside: 1400, outside: 0 }]);
+    [{ inside: 1400, outside: 320, missing: 0 }, { inside: 1400, outside: 0, missing: 0 }]);
   assert.equal(stats.gpsByPromoter.get('q').has(stats.buckets[1].first), false);
   const person = analyzePresence(rows, { ...period, kiosk: 'k', promoterId: 'q' });
   assert.deepEqual([person.kioskInSeconds, person.kioskOutSeconds], [0, 200]);

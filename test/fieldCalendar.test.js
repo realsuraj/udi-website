@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendar, filterRows, examples, dates, monthDays, monthRows, displayMonthCount, displayPeriod, channels, trackerLink, trackerScope, zones } from '../src/features/fieldCalendar.js';
+import { calendar, filterRows, examples, dates, monthDays, monthRows, displayMonthCount, displayPeriod, channels, trackerLink, trackerScope, zones } from '../src/modules/tnv-trackers/calendar/fieldCalendar.js';
 
 test('Store Visibility sidebar links reopen the matching channel and zone', () => {
   for (const channel of channels) {

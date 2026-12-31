@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trackingSummary} from '../src/features/trackingSummary.js';
+import {trackingSummary} from '../src/modules/pick-and-mix/presence/trackingSummary.js';
 
 const time = minutes => new Date(Date.UTC(2026,11,22,9,minutes)).toISOString();
 const punch = {checkedInAt:time(0)};

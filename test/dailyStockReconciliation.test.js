@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { todayKey } from '../src/features/dashboardAnalysis.js';
-import { stockPeriod } from '../src/features/stockPeriod.js';
+import { todayKey } from '../src/modules/pick-and-mix/dashboard/domain/dashboardAnalysis.js';
+import { stockPeriod } from '../src/modules/pick-and-mix/inventory/domain/stockPeriod.js';
 
 test('calendar periods include just the chosen day, Monday week or month through today', () => {
   const range = (mode, date) => stockPeriod(mode, date, '2026-12-19');
@@ -24,7 +24,7 @@ test('daily reconciliation renders before the inventory snapshot and report load
   const server = await createServer({
     root: fileURLToPath(new URL('../', import.meta.url)),
     configFile: false,
-    server: { middlewareMode: true, hmr: false, watch: null },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     appType: 'custom',
   });
   const channel = globalThis.BroadcastChannel;
@@ -32,7 +32,7 @@ test('daily reconciliation renders before the inventory snapshot and report load
     // The API module opens a browser-only session channel, which the server render does not need.
     globalThis.BroadcastChannel = undefined;
     const period = { from: todayKey(), to: todayKey() };
-    const { default: DailyStockReconciliation } = await server.ssrLoadModule('/src/features/DailyStockReconciliation.jsx');
+    const { default: DailyStockReconciliation } = await server.ssrLoadModule('/src/modules/pick-and-mix/inventory/DailyStockReconciliation.jsx');
     assert.match(renderToStaticMarkup(React.createElement(DailyStockReconciliation, { locations: [], revision: 0, period, setPeriod: () => {} })), /Select a store and valid date/);
     const initial = renderToStaticMarkup(React.createElement(DailyStockReconciliation, { locations: [{ id: 'kiosk', name: 'Kiosk A' }], revision: 1, period, setPeriod: () => {} }));
     assert.match(initial, /Loading reconciliation/);
@@ -40,7 +40,7 @@ test('daily reconciliation renders before the inventory snapshot and report load
     assert.match(initial, /Weekly/);
     assert.match(initial, /Monthly/);
     assert.match(initial, /Custom/);
-    const { default: InventoryManagementPage, stockRows } = await server.ssrLoadModule('/src/features/InventoryManagementPage.jsx');
+    const { default: InventoryManagementPage, stockRows } = await server.ssrLoadModule('/src/modules/pick-and-mix/inventory/InventoryManagementPage.jsx');
     const [balance, missing] = stockRows([
       { id: 'p', status: 'Active', unitsPerBox: 12, locationStocks: [{ locationId: 'a', stock: 7 }, { locationId: 'b', recorded: false }] }
     ], [{ productId: 'p', locationId: 'a', boxes: 2, pcs: 3 }]);
@@ -59,7 +59,7 @@ test('daily reconciliation renders before the inventory snapshot and report load
     assert.doesNotMatch(ownerDashboard, /Activity from|Activity to|Apply period/);
     assert.match(ownerDashboard, /Date \(IST\)/);
     assert.doesNotMatch(ownerDashboard, /Last 30 days/);
-    const { default: PromoterManagerDashboard } = await server.ssrLoadModule('/src/features/PromoterManagerDashboard.jsx');
+    const { default: PromoterManagerDashboard } = await server.ssrLoadModule('/src/modules/pick-and-mix/dashboard/PromoterManagerDashboard.jsx');
     const promoterDashboard = renderToStaticMarkup(React.createElement(PromoterManagerDashboard));
     assert.match(promoterDashboard, /Promoter Manager Dashboard/);
     assert.match(promoterDashboard, /Loading attendance/);

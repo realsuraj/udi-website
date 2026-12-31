@@ -1,6 +1,6 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeFieldDashboard, fieldCityOptions, fieldPeriod } from '../src/features/fieldDashboardAnalysis.js';
+import { analyzeFieldDashboard, fieldCityOptions, fieldPeriod } from '../src/modules/tnv-trackers/dashboard/fieldDashboardAnalysis.js';
 
 const trip = (serial, start, end, status, extra = {}) => ({serial, asmId:'a', asmName:'Asha', city:'Mumbai', zone:'WEST01', start, end, status, ...extra});
 const display = (serial, start, end, status, extra = {}) => ({...trip(serial,start,end,status), city:'Mumbai, Maharashtra', store:'Outlet A', brand:'Loacker', channel:'MT', displayType:'Gondola', hasPhoto:false, ...extra});
