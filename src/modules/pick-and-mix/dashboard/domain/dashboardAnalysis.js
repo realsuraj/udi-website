@@ -213,6 +213,7 @@ export function analyzeSales(sales, { from, to, kiosk, promoterId, locations, pr
   const prior = totals();
   const kioskRows = new Map();
   const promoterRows = new Map();
+  const promoterLocations = new Map();
   const productRows = new Map();
   const variantRows = new Map();
   let undated = 0;
@@ -240,6 +241,8 @@ export function analyzeSales(sales, { from, to, kiosk, promoterId, locations, pr
     addSale(selected ? kioskRow : kioskRow.prior, sale);
     addSale(selected ? promoterRow : promoterRow.prior, sale);
     if (!selected) continue;
+    if (!promoterLocations.has(sale.promoterId)) promoterLocations.set(sale.promoterId, new Set());
+    promoterLocations.get(sale.promoterId).add(location);
 
     if (!sale.items.length) missingItems++;
     const seenProducts = new Set();
@@ -264,7 +267,11 @@ export function analyzeSales(sales, { from, to, kiosk, promoterId, locations, pr
     previousFrom: dayKey(previousStart), previousTo: dayKey(start - 1),
     buckets, priorBuckets, undated, missingItems,
     kiosks: [...kioskRows.values()].sort(byRevenue).map(row => ({ ...salesMetrics(row), prior: salesMetrics(row.prior) })),
-    promoters: [...promoterRows.values()].sort(byRevenue).map(row => ({ ...salesMetrics(row), prior: salesMetrics(row.prior) })),
+    promoters: [...promoterRows.values()].sort(byRevenue).map(row => ({
+      ...salesMetrics(row),
+      locations: [...(promoterLocations.get(row.id) || [])].sort(),
+      prior: salesMetrics(row.prior),
+    })),
     products: [...productRows.values()].sort(byUnits).map(row => ({ ...row, children: [...(row.children?.values() || [])].sort(byUnits) })),
     variants: [...variantRows.values()].sort(byUnits).map(row => ({ ...row, parents: [...row.parents].sort() })),
     length,
