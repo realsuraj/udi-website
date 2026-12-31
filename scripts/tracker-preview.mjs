@@ -6,7 +6,7 @@ const result=await build({
     import React,{useState} from 'react';
     import {createRoot} from 'react-dom/client';
     import './src/app/style.css';
-    import FieldTrackers from './src/features/FieldTrackers.jsx';
+    import FieldTrackers from './src/modules/tnv-trackers/trackers/FieldTrackers.jsx';
     function Preview(){
       const [tracker,setTracker]=useState('travel');
       return <main className="content" style={{height:'100dvh',padding:'16px'}}>

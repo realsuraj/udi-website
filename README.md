@@ -2,6 +2,20 @@
 
 See the [website deployment guide](deploy/README.md) for this repository’s GitHub Actions and production configuration.
 
+## Website architecture
+
+The application shell in `src/app` composes three workspaces and owns hash navigation, access rules and lazy page loading. Existing links and workspace IDs remain valid.
+
+| Workspace | Directory under `src/modules` | Workspace ID |
+| --- | --- | --- |
+| Pick & Mix | `pick-and-mix` | `operations` |
+| Finance | `finance` | `finance` |
+| TNV Trackers | `tnv-trackers` | `field_ops` |
+
+Keep workspace-specific pages, endpoints and business rules in their owning module. Use `src/platform` for shared administration and login, `src/shared` for reusable UI and utilities, and `src/core` for HTTP, sessions and business time. Compose workspace-specific controls in the app shell when a platform screen needs them. For example, Settings receives the Pick & Mix stock minimums editor as a child.
+
+Run `node --test test/*.test.js` to check business rules, workspace access, rendering and import boundaries. Run `npm run build` to verify the production bundles.
+
 ## Run
 
 For local development, start the Java API with the [shared local environment](../LOCAL-DEVELOPMENT.md), then run `npm run dev` in this directory. Vite uses the workspace `.env.local` for its port and API proxy. `npm run build` creates `dist/`.
