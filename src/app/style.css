@@ -817,3 +817,22 @@ button.presence-photo { display: grid; place-items: center; width: 56px; height:
 .presence-evidence { padding: 0; border: 0; background: transparent; color: var(--accent); font: inherit; text-decoration: underline; white-space: nowrap; }
 .presence-evidence-dialog { width: min(460px,calc(100% - 32px)); padding: 0; border: 0; }
 .presence-evidence-dialog .presence-fix { max-width: none; padding: 12px 20px; }
+.debug-ribbon {
+  position: fixed;
+  top: 26px;
+  left: -58px;
+  width: 210px;
+  padding: 8px 0;
+  transform: rotate(-45deg);
+  background: #fa8203;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  user-select: none;
+  z-index: 9999;
+}

@@ -43,6 +43,13 @@ const settingsSections = [
   ['backup', 'Backup', DatabaseBackup],
 ];
 
+const isLocalHost = import.meta.env.DEV ||
+  (typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
+
+function DebugRibbon() {
+  return isLocalHost ? <div className="debug-ribbon" aria-hidden="true">DEBUG</div> : null;
+}
+
 function ThemeSwitch({ theme, toggleTheme }) {
   const dark = theme === 'dark';
   return <button type="button" className="theme-switch" role="switch" aria-label="Dark mode"
@@ -102,16 +109,16 @@ export default function App() {
     compact.addEventListener('change', sync);
     return () => compact.removeEventListener('change', sync);
   }, []);
-  if (sessionLoading || (sessionError && !user)) return <main className="login"><section className="loginbox"><div className="loginbody">
+  if (sessionLoading || (sessionError && !user)) return <><DebugRibbon /><main className="login"><section className="loginbox"><div className="loginbody">
     <h1>{sessionLoading ? 'Restoring your session…' : 'Connection unavailable'}</h1>
     {sessionError && <><p role="alert">{sessionError}</p><button className="blue" onClick={() => setSessionAttempt(value => value + 1)}>Retry connection</button></>}
-  </div></section></main>;
+  </div></section></main></>;
   const themeSwitch = <ThemeSwitch theme={theme} toggleTheme={toggleTheme} />;
-  if (!user) return <Login onLogin={account => {
+  if (!user) return <><DebugRibbon /><Login onLogin={account => {
     setUser(account);
     const landing = { FINANCE: 'finance', ASM: 'field-dashboard', HO: 'field-dashboard', BRAND_MANAGER: 'visibility', PROMOTER_MANAGER: 'dashboard', INVENTORY_MANAGER: 'dashboard' }[account.role];
     if (landing) { setActive(landing); setActiveWorkspace(workspaceForPage(landing)); window.location.hash = landing; }
-  }} themeSwitch={themeSwitch} />;
+  }} themeSwitch={themeSwitch} /></>;
   const access = resolveAccess(user.role, active);
   const { page, isSuperAdmin, isPromoterManager, isInventoryManager, canTrack, canManageField, canUseFinance } = access;
   const currentTrackerQuery = page === active ? trackerQuery : '';
@@ -123,6 +130,7 @@ export default function App() {
   const workspace = isSuperAdmin && sharedPages.includes(page) ? activeWorkspace : workspaceForPage(page);
   const imported = () => setRevision(value => value + 1);
   return <div className={`shell${collapsed ? ' collapsed' : ''}`}>
+    <DebugRibbon />
     <Sidebar access={access} workspace={workspace} collapsed={collapsed} setCollapsed={setCollapsed}
       currentTrackerQuery={currentTrackerQuery} employeePage={employeePage} settingsPage={settingsPage}
       inventoryView={inventoryView} themeSwitch={themeSwitch} onSignOut={async () => {
