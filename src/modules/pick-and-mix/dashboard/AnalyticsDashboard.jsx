@@ -160,7 +160,16 @@ function SalesTrend({ stats, onDrill, showZeroDays, showPriorPeriod = true }) {
 function PromoterSales({ stats }) {
   const rows = stats.promoters
     .filter(row => row.revenue > 0)
-    .map(row => ({ id: row.id, name: row.name, value: row.revenue }));
+    .map(row => {
+      const location = row.locations?.join(', ');
+      const units = `${count(row.units)} ${row.units === 1 ? 'unit' : 'units'} sold`;
+      return {
+        id: row.id,
+        name: row.name,
+        value: row.revenue,
+        detail: [location, units].filter(Boolean).join(' · '),
+      };
+    });
   return <ShareChart
     rows={rows}
     format={money}
