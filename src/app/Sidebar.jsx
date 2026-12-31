@@ -150,6 +150,7 @@ export default function Sidebar({ access, workspace, collapsed, setCollapsed, cu
         </>}
         {isSuperAdmin && <>
           <div className="navlabel">Administration</div>
+          {workspace === 'field_ops' && <NavLink page={page} value="field-approvals" icon={ClipboardCheck}>Account approvals</NavLink>}
           <NavLink page={['users', 'field-users'].includes(page) ? 'admins' : page} value="admins" icon={ShieldCheck}>Admins</NavLink>
           <NavLink page={settingsPage ? 'settings' : page} value="settings" icon={Settings}>Settings</NavLink>
         </>}

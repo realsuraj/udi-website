@@ -29,6 +29,7 @@ import { businessDateKey } from '../core/businessTime.js';
 import useTheme from './useTheme.js';
 
 const FieldTrackers = React.lazy(() => import('../modules/tnv-trackers/trackers/FieldTrackers.jsx'));
+const AccountApprovals = React.lazy(() => import('../modules/tnv-trackers/AccountApprovals.jsx'));
 const FieldMasters = React.lazy(() => import('../modules/tnv-trackers/masters/FieldMasters.jsx'));
 const employeeSections = [
   ['presence', 'Attendance', CalendarCheck],
@@ -132,6 +133,7 @@ export default function App() {
       <React.Suspense fallback={<p role="status">Loading…</p>}>
       {page === 'finance-dashboard' && canUseFinance ? <FinancePage key={user.id}/> :
         page === 'field-dashboard' && canTrack ? <React.Suspense fallback={<p role="status">Loading dashboard…</p>}><FieldOpsDashboard key={user.id} year={fieldYear} setYear={setFieldYear}/></React.Suspense> :
+        page === 'field-approvals' && isSuperAdmin ? <AccountApprovals key={user.id}/> :
         page === 'brand-master' && canManageField ? <React.Suspense fallback={<p role="status">Loading brands…</p>}><FieldMasters key={user.id} user={user}/></React.Suspense> :
         Object.hasOwn(trackers,page) && canTrack ? <React.Suspense fallback={<p role="status">Loading tracker…</p>}>
           <FieldTrackers key={user.id+page} user={user} tracker={page} selectedYear={fieldYear} onYearChange={setFieldYear}

@@ -25,7 +25,7 @@ test('login, section links and all three workspace menus render', async () => {
     assert.match(render(SectionNavigation, {
       page: 'presence', sections: [['presence', 'Attendance', () => null]],
     }), /aria-current="page"/);
-    for (const [page, link] of [['dashboard', 'products'], ['finance', 'finance'], ['field-dashboard', 'brand-master']]) {
+    for (const [page, link] of [['dashboard', 'products'], ['finance', 'finance'], ['field-dashboard', 'brand-master'], ['field-dashboard', 'field-approvals']]) {
       const html = render(Sidebar, {
         access: resolveAccess('SUPER_ADMIN', page), workspace: workspaceForPage(page), currentTrackerQuery: '',
       });
@@ -34,6 +34,15 @@ test('login, section links and all three workspace menus render', async () => {
   } finally {
     globalThis.BroadcastChannel = channel;
     await server.close();
+  }
+});
+
+test('only super admins can open TNV account approvals', () => {
+  const page = 'field-approvals';
+  assert.equal(workspaceForPage(page), 'field_ops');
+  assert.equal(resolveAccess('SUPER_ADMIN', page).page, page);
+  for (const role of ['HO','ASM','BRAND_MANAGER','ADMIN','FINANCE','PROMOTER_MANAGER','INVENTORY_MANAGER']) {
+    assert.notEqual(resolveAccess(role, page).page, page);
   }
 });
 

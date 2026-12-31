@@ -3,6 +3,8 @@ import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, E
 import { request } from '../../../core/http/httpClient.js';
 import { businessDateKey } from '../../../core/businessTime.js';
 import RowActions from '../../../shared/tables/RowActions.jsx';
+import EarningsTable from './EarningsTable.jsx';
+import { earningsSummary } from './earningsSummary.js';
 import './incentives.css';
 
 const types = { DAILY_TARGET: 'Daily target', MONTHLY_TARGET: 'Monthly target', PER_PACKET: 'Per packet' };
@@ -38,6 +40,9 @@ export default function IncentivesPage() {
   const [promoters, setPromoters] = useState([]);
   const [products, setProducts] = useState([]);
   const [view, setView] = useState('rules');
+  const [detailed, setDetailed] = useState(false);
+  const summary = view === 'earnings' && !detailed;
+  const today = businessDateKey();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -48,7 +53,8 @@ export default function IncentivesPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
-  const [period, setPeriod] = useState(businessDateKey().slice(0, 7));
+  const [period, setPeriod] = useState(today.slice(0, 7));
+  const reportMonth = period || today.slice(0, 7);
   const [promoter, setPromoter] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
@@ -82,16 +88,17 @@ export default function IncentivesPage() {
   const assigned = id => (data?.assignments || []).filter(item => item.incentive_id === id);
   const changeFilter = setter => event => { setter(event.target.value); setPage(1); };
   const resetFilters = () => { setType(''); setStatus(''); setPromoter(''); setPeriod(''); setQuery(''); setPage(1); };
-  const changeView = next => { setView(next); resetFilters(); setPeriod(businessDateKey().slice(0, 7)); };
+  const changeView = next => { setView(next); setDetailed(false); resetFilters(); setPeriod(businessDateKey().slice(0, 7)); };
   const rowType = row => row.incentive_type || data?.rules.find(rule => assigned(rule.id).some(a => a.id === row.assignment_id))?.incentive_type;
-  const rows = (data?.[view] || []).filter(row => {
+  const filtered = (data?.[view] || []).filter(row => {
     const names = view === 'rules' ? assigned(row.id).map(a => a.promoter_name).join(' ') : row.promoter_name;
     const text = [row.incentive_name, names, types[rowType(row)], view === 'rules' ? productName(row.product_id) : row.period_start].join(' ').toLowerCase();
     return text.includes(query.trim().toLowerCase()) && (!type || rowType(row) === type) &&
       (!status || (view === 'rules' ? ruleStatus(row) : row.payment_status) === status) &&
       (!promoter || (view === 'rules' ? assigned(row.id).some(a => a.promoter_id === promoter) : row.promoter_id === promoter || (data?.assignments || []).some(a => a.id === row.assignment_id && a.promoter_id === promoter))) &&
-      (view === 'rules' || !period || row.period_start.startsWith(period));
+      (summary || view === 'rules' || !period || row.period_start.startsWith(period));
   });
+  const rows = summary ? earningsSummary(filtered, today, reportMonth) : filtered;
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(page, pages);
   const visible = rows.slice((current - 1) * size, current * size);
@@ -191,9 +198,12 @@ export default function IncentivesPage() {
       <div className="table-controls">
         <div className="toolbar">
           {view === 'rules' && <button className="green" disabled={loading || !data || Boolean(error)} onClick={() => open({ mode: 'create', draft: newRule() })}><Plus />New incentive</button>}
+          {view === 'earnings' && <button className="plain" onClick={() => { setDetailed(!detailed); setPage(1); }}>
+            <ClipboardList />{summary ? 'Details & payments' : 'Promoter summary'}
+          </button>}
           <button className="plain" aria-expanded={showFilters} onClick={() => setShowFilters(value => !value)}><Filter />Filter</button>
           <button className="plain" onClick={load} disabled={loading}><RefreshCw />Refresh</button>
-          {view !== 'rules' && <label className="incentive-month">Month <input aria-label="Reporting month" type="month" value={period} onChange={changeFilter(setPeriod)} /></label>}
+          {view !== 'rules' && <label className="incentive-month">Month <input aria-label="Reporting month" type="month" value={summary ? reportMonth : period} onChange={changeFilter(setPeriod)} /></label>}
           <div className="spacer" />
           <div className="search-field"><Search aria-hidden="true" /><input aria-label="Search incentives" placeholder="Search incentives..." value={query} onChange={changeFilter(setQuery)} /></div>
         </div>
@@ -207,14 +217,17 @@ export default function IncentivesPage() {
         {message && <p className="inventory-success" role="status">{message}</p>}
       </div>
       <div className="tablewrap" tabIndex={0} role="region" aria-label={`${view} table`}>
-        <table aria-busy={loading}><thead><tr><th className="row-number-column">#</th>{columns[view].map(name => <th key={name} scope="col">{name}</th>)}<th className="actions-column">Actions</th></tr></thead>
+        {summary ? <EarningsTable rows={visible} offset={(current - 1) * size} money={money}
+          type={type} current={reportMonth === today.slice(0, 7)} loading={loading}
+          empty={loading ? 'Loading incentives...' : error ? 'Incentive records could not be loaded.' : 'No earnings match this period and filters.'} />
+          : <table aria-busy={loading}><thead><tr><th className="row-number-column">#</th>{columns[view].map(name => <th key={name} scope="col">{name}</th>)}<th className="actions-column">Actions</th></tr></thead>
           <tbody>{visible.map((row, index) => {
             const items = actions(row);
             return <tr key={row.id ?? `${row.assignment_id}-${row.period_start}`}><td className="row-number-column">{(current - 1) * size + index + 1}</td>{cells(row)}<td className="actions-column">{items.length ? <RowActions label={`More actions for ${row.incentive_name}`} items={items} /> : '\u2014'}</td></tr>;
           })}
           {!visible.length && <tr><td className="empty" colSpan={columns[view].length + 2}>{loading ? 'Loading incentives...' : error ? 'Incentive records could not be loaded.' : rows.length === 0 && data?.[view]?.length ? 'No records match your filters.' : view === 'rules' ? 'No incentive rules yet. Create an incentive to get started.' : view === 'earnings' ? 'No earnings for this period.' : 'No payment adjustments for this period.'}</td></tr>}
           </tbody>
-        </table>
+        </table>}
       </div>
       <footer className="pagination"><span>Showing {rows.length ? (current - 1) * size + 1 : 0} to {Math.min(current * size, rows.length)} of {rows.length} entries</span>
         <div><label>Show <select value={size} onChange={event => { setSize(Number(event.target.value)); setPage(1); }}>{[10, 20, 50, 100].map(value => <option key={value}>{value}</option>)}</select> entries</label>

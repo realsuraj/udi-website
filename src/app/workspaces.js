@@ -2,11 +2,11 @@ import { titles as trackers } from '../modules/tnv-trackers/calendar/fieldCalend
 
 export const inventoryViews = { inventory: 'back-office', 'inventory-back-office': 'back-office', 'inventory-kiosk': 'kiosk' };
 export const compactSidebarQuery = '(max-width: 760px)';
-export const superAdminPages = ['users', 'field-users', 'admins', 'events', 'backup', 'settings', 'inventory-management', 'incentives'];
+export const superAdminPages = ['field-approvals', 'users', 'field-users', 'admins', 'events', 'backup', 'settings', 'inventory-management', 'incentives'];
 export const financePages = ['finance', 'finance-dashboard'];
 export const fieldPages = ['field-dashboard', 'brand-master', ...Object.keys(trackers)];
 export const sharedPages = ['admins', 'settings', 'events', 'backup', 'users', 'field-users'];
-export const workspaceForPage = page => fieldPages.includes(page) || page === 'field-users' ? 'field_ops' : financePages.includes(page) ? 'finance' : 'operations';
+export const workspaceForPage = page => fieldPages.includes(page) || page === 'field-users' || page === 'field-approvals' ? 'field_ops' : financePages.includes(page) ? 'finance' : 'operations';
 
 export function resolveAccess(role, active) {
   const isSuperAdmin = role === 'SUPER_ADMIN';

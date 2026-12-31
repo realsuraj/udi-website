@@ -49,3 +49,14 @@
 .incentive-status-toggle[aria-checked=true] .incentive-switch-track { background: var(--accent); border-color: var(--accent); justify-content: flex-end; }
 .incentive-edit-note { color: var(--muted); font-size: 13px; margin: 0 20px 16px; }
 .incentive-navigation button[aria-current="page"] { background-color: var(--action) !important; color: var(--action-ink) !important; border-color: var(--action) !important; }
+
+.table-panel > .tablewrap > .earnings-summary > thead { position: sticky; top: 0; z-index: 2; }
+.table-panel > .tablewrap > .earnings-summary > thead th { position: static; }
+.earnings-summary :is(th,td) { font-variant-numeric: tabular-nums; }
+.earnings-summary th.grand-total, .earnings-summary th[scope=colgroup], .earnings-summary thead tr:last-child th,
+.earnings-summary tbody td:nth-child(n+3) { text-align: center; border-left: 1px solid var(--soft-line); }
+.earnings-summary th.grand-total, .earnings-summary th[scope=colgroup] { color: var(--ink); font-size: 14px; }
+.earnings-summary thead tr:last-child th { border-top: 0; padding-block: 7px; }
+.earning-result strong { display: block; }
+.earning-result small { display: block; color: var(--muted); margin-block: 3px; font-size: 12px; }
+.earning-result + .earning-result { border-top: 1px solid var(--soft-line); margin-top: 6px; padding-top: 6px; }
