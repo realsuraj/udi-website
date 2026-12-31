@@ -394,10 +394,12 @@ function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,update
         <small className="ft-create-period">Display period: {dates(draft)}</small>
       </fieldset>:editing?<fieldset disabled={busy} className="ft-form">
         {!travel && <label className="wide">Store name<input required maxLength={160} placeholder="Enter store name" value={draft.store||''} onChange={event=>change('store',event.target.value)}/></label>}
-        <label className="wide">Name<input required maxLength={200} value={nameValue} readOnly={user.role==='ASM'} list="ft-person-names" autoComplete="off"
-          placeholder="Enter name" onChange={event=>changeName(event.target.value)}/>
-          <datalist id="ft-person-names">{[...new Set([...nameOptions.map(item=>item.label),...distinct(rows,'asmName')])].map(name=><option key={name} value={name}/>)}</datalist>
-        </label>
+        {initial.serial
+          ? <div className="ft-assigned"><span>Assigned to</span><strong>{nameValue||'Unassigned'}</strong></div>
+          : <label className="wide">Name<input required maxLength={200} value={nameValue} readOnly={user.role==='ASM'} list="ft-person-names" autoComplete="off"
+            placeholder="Enter name" onChange={event=>changeName(event.target.value)}/>
+            <datalist id="ft-person-names">{[...new Set([...nameOptions.map(item=>item.label),...distinct(rows,'asmName')])].map(name=><option key={name} value={name}/>)}</datalist>
+          </label>}
         <IndiaCitySelect value={draft.city} existing={distinct(travel?rows:masters.stores,'city')} onChange={changeCity}/>
         <label>Zone<select value={draft.zone || ''} onChange={event=>change('zone',event.target.value)}>
           <option value="" disabled={!!initial.zone}>Unassigned</option>
