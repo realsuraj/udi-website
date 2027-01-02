@@ -36,6 +36,44 @@ function SettingsSwitch({ id, label, description, checked, onChange }) {
   </SettingsRow>;
 }
 
+function StorePhotoSettings() {
+  const path = '/admin/trackers/visibility/photo-policy';
+  const [days,setDays] = useState('');
+  const [busy,setBusy] = useState(true);
+  const [message,setMessage] = useState('');
+  const [error,setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    request(path,'GET',undefined,true,{signal:controller.signal})
+      .then(policy=>setDays(policy.days))
+      .catch(e=>{if(!controller.signal.aborted) setError(e.message);})
+      .finally(()=>{if(!controller.signal.aborted) setBusy(false);});
+    return ()=>controller.abort();
+  },[]);
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const policy = await request(path,'PUT',{days:Number(days)});
+      setDays(policy.days);
+      setMessage('Photo expiry saved.');
+    } catch(e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  return <section className="settings-section" aria-label="Store visibility photos">
+    <SectionTitle title="Store visibility photos" description="After expiry, visitors must upload new photos. Older images stay in the store history."/>
+    <form className="settings-form" onSubmit={save}>
+      <fieldset className="settings-rows" disabled={busy}>
+        <SettingsRow id="photo-expiry" label="Photo expiry (days)" description="Applies to all stores from the time each photo set was uploaded.">
+          <input id="photo-expiry" type="number" required min="1" max="3650" value={days}
+            onChange={event=>{setDays(event.target.value);setMessage('');}}/>
+        </SettingsRow>
+      </fieldset>
+      <div className="settings-actions"><button className="blue" disabled={busy}><Save/>Save photo expiry</button><Status message={message} error={error}/></div>
+    </form>
+  </section>;
+}
+
 function InventoryScheduleSettings() {
   const path = '/admin/settings/inventory-schedule';
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -232,6 +270,7 @@ export default function SettingsPage({ navigation, children }) {
     {navigation}
     <div className="settings-page">
       <div className="panel settings-surface">
+        <StorePhotoSettings />
         <InventoryScheduleSettings />
         <EmailSettings />
         {children}

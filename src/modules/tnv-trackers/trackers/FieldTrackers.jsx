@@ -61,7 +61,7 @@ function VisibilityTimeline({year,month,rows,open,demo,add}) {
                 <i aria-hidden="true" />
               </span>
               <span className="ft-visibility-media">
-                {photo ? <img src={photo} alt="" loading="lazy"/> : <ImageOff aria-hidden="true" />}
+                {photo ? <img src={photo} alt="" loading="lazy"/> : row.hasPhoto ? <ImageOff aria-hidden="true"/> : <span>Photos required</span>}
               </span>
               <span className="ft-visibility-meta">
                 <span><LayoutGrid aria-hidden="true" /><span>{row.displayType || '—'}</span></span>
@@ -127,7 +127,7 @@ function Calendar({year,month,rows,travel,open,demo,addDisplay,addTrip}) {
 
 function Sheet({rows,travel,open}) {
   return <div className="ft-scroll"><table><thead><tr>
-    <th>No.</th>{!travel && <th>Brand</th>}<th>ASM</th><th>{travel?'Travel city':'City'}</th><th>Zone</th>
+    <th>No.</th>{!travel && <th>Brand</th>}<th>User</th><th>{travel?'Travel city':'City'}</th><th>Zone</th>
     {travel?<th>Purpose</th>:<><th>Store name</th><th>Channel</th><th>Visibility type</th><th>Duration</th><th>Photo</th></>}
     <th>From</th><th>To</th><th>Status</th><th>Details</th>
   </tr></thead><tbody>{rows.map(row=><tr key={row.serial}>
@@ -292,12 +292,35 @@ function MasterSelect({label,value,options,onChange,canAdd,onAdd,maxLength,disab
   </div>;
 }
 
+function StorePhoto({serial,item}) {
+  const [src,setSrc]=useState('');
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    const controller=new AbortController();
+    let url;
+    if (item.file) setSrc(url=URL.createObjectURL(item.file));
+    else if(item.image) setSrc(item.image);
+    else request(endpoint('visibility')+'/'+serial+'/photo?id='+encodeURIComponent(item.id),'GET',undefined,true,{binary:true,signal:controller.signal})
+      .then(blob=>{if(!controller.signal.aborted) setSrc(url=URL.createObjectURL(blob));})
+      .catch(()=>{if(!controller.signal.aborted) setFailed(true);});
+    return ()=>{controller.abort();if(url) URL.revokeObjectURL(url);};
+  },[serial,item.id,item.file,item.image]);
+  return <figure className="ft-display-evidence">
+    {src?<a href={src} target="_blank" rel="noreferrer"><img alt="Store display" src={src}/></a>:failed?'Photo unavailable':'Loading photo...'}
+    {item.uploadedAt && <figcaption>Display #{item.displaySerial} &middot; {new Date(item.uploadedAt).toLocaleString('en-IN')}</figcaption>}
+  </figure>;
+}
+
 function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,updateMasters,removed}) {
   const travel = tracker==='travel';
   const [draft,setDraft] = useState(initial);
   const [editing,setEditing] = useState(!initial.serial);
-  const [file,setFile] = useState(null);
-  const [preview,setPreview] = useState('');
+  const [files,setFiles] = useState([]);
+  const [photos,setPhotos] = useState([]);
+  const [history,setHistory] = useState(false);
+  const [historyLimit,setHistoryLimit] = useState(10);
+  const previous = photos.filter(item=>!item.current);
+  const needsPhotos = !initial.hasPhoto || initial.city !== draft.city || initial.store !== draft.store;
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [openDate,setOpenDate]=useState('');
@@ -306,18 +329,16 @@ function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,update
   const dialog = useRef(null);
   useEffect(()=>{const el=dialog.current; el.showModal(); return ()=>el.close();},[]);
   useEffect(()=>{
-    const controller=new AbortController();
-    let url;
-    setPreview('');
-    if (file) { url=URL.createObjectURL(file); setPreview(url); }
-    else if (initial.hasPhoto && !draft.removePhoto) {
-      if (demo) setPreview(initial.image);
-      else request(endpoint(tracker)+'/'+initial.serial+'/photo','GET',undefined,true,{binary:true,signal:controller.signal})
-        .then(blob=>{if (!controller.signal.aborted) { url=URL.createObjectURL(blob); setPreview(url); }})
-        .catch(()=>{if (!controller.signal.aborted) setError('Unable to load the saved photograph.');});
+    if(travel || !initial.serial) return;
+    if(demo) {
+      setPhotos(initial.images || (initial.image?[{image:initial.image,current:true}]:[]));
+      return;
     }
-    return ()=>{ controller.abort(); if(url) URL.revokeObjectURL(url); };
-  },[initial,tracker,demo,file,draft.removePhoto]);
+    const controller=new AbortController();
+    request(endpoint(tracker)+'/'+initial.serial+'/photos','GET',undefined,true,{signal:controller.signal})
+      .then(setPhotos).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
+    return ()=>controller.abort();
+  },[initial,tracker,demo,travel]);
   function change(key,value) {setDraft(old=>({...old,[key]:value}));}
   function changeCity(city) {change('city',city);}
   async function addBrand(name) {
@@ -351,18 +372,22 @@ function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,update
     event.preventDefault();
     setBusy(true);setError('');
     try {
-      const row = Object.fromEntries(Object.entries(draft).filter(([key])=>!['image','hasPhoto','location'].includes(key))
+      const row = Object.fromEntries(Object.entries(draft).filter(([key])=>!['images','image','hasPhoto','location'].includes(key))
         .map(([key,v])=>[key,typeof v==='string'?v.trim():v]));
       if (row.zone === initial.zone && !zones.includes(row.zone)) delete row.zone;
       const required = ['city',...(row.asmId?[]:['asmName']),...(travel?['purpose']:['brand','store','displayType'])];
       if (user.role==='BRAND_MANAGER' && !row.asmId) throw new Error('Select a registered name from the suggestions.');
       if (required.some(key=>!row[key]) || row.end<row.start) throw new Error('Complete the required fields and check the dates.');
       if (demo) {
-        if (file) row.image=await new Promise((resolve,reject)=>{
-          const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Cannot read photo.'));
-          reader.readAsDataURL(file);
-        });
-        else row.image=row.removePhoto?null:initial.image;
+        row.images = files.length ? [
+          ...await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve({image:reader.result,current:true});
+            reader.onerror=()=>reject(new Error('Cannot read photo.'));
+            reader.readAsDataURL(file);
+          }))), ...photos.map(item=>({...item,current:false}))
+        ] : photos;
+        row.image=row.images[0]?.image;
         row.hasPhoto=!!row.image;
         const key=tracker+'/'+user.id;
         const records=samples.get(key);
@@ -370,15 +395,17 @@ function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,update
         samples.set(key,[...records.filter(item=>item.serial!==row.serial),row]);
       } else {
         const body=new FormData();
-        body.append('activity',new Blob([JSON.stringify({...row,createOutlet:!travel})],{type:'application/json'}));
-        if(file) body.append('photo',file);
+        const {asmId,asmName,...activity}=row;
+        const payload={...activity,userId:asmId,userName:asmName,createOutlet:!travel};
+        body.append('activity',new Blob([JSON.stringify(payload)],{type:'application/json'}));
+        for(const file of files) body.append('photo',file);
         const result=await request(endpoint(tracker),'POST',body);
         row.serial=result.serial;
       }
       saved(row);
     } catch(e) { setError(e.message);setBusy(false); }
   }
-  const details = [['ASM name',draft.asmName],[travel?'Travel city':'City',draft.city],['Zone',draft.zone || 'Unassigned'],
+  const details = [['User name',draft.asmName],[travel?'Travel city':'City',draft.city],['Zone',draft.zone || 'Unassigned'],
     ...(travel?[['From',draft.start],['To',draft.end],['Purpose',draft.purpose]]:[['Period',dates(draft)],['Brand',draft.brand],['Store name',draft.store],['Channel',draft.channel || 'Unassigned'],['Visibility',draft.displayType]])];
   return <dialog ref={dialog} className={'ft-dialog '+(!initial.serial&&!travel?'ft-dialog-create':'')} aria-labelledby={!initial.serial&&!travel?'ft-create-title':'ft-title'} onCancel={event=>{event.preventDefault();if(!busy)close();}}>
     <header><h2 id="ft-title">{initial.serial?(editing?'Edit ':'')+titles[tracker]+' #'+pad(initial.serial):travel?'Add trip':'Add display'}</h2>
@@ -428,18 +455,34 @@ function Entry({tracker,initial,user,people,rows,demo,close,saved,masters,update
           {field('displayType','Visibility type',80,['Gondola','Window','One-way','FSU'])}</>}
         <label>Status<select value={draft.status} onChange={event=>change('status',event.target.value)}>
           {statuses[tracker].map(s=><option key={s}>{s}</option>)}</select></label>
-        {!travel && <label className="wide">Display photograph · JPEG or PNG, up to 10 MB<input type="file" accept="image/jpeg,image/png"
-          onChange={event=>{
-            const next=event.target.files[0];
-            if(next && (next.size>10485760 || !['image/jpeg','image/png'].includes(next.type))) {
-              event.target.value='';setFile(null);setError('Choose a JPEG or PNG up to 10 MB.');return;
-            }
-            setError('');setFile(next);
-          }}/></label>}
-        {initial.hasPhoto && !file && <label className="wide"><span><input type="checkbox" checked={!!draft.removePhoto}
-          onChange={event=>change('removePhoto',event.target.checked)}/> Remove saved photo</span></label>}
+
       </fieldset>:<><Status value={draft.status}/><dl>{details.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></>}
-      {preview && <figure className="ft-display-evidence"><img alt={'Display at '+(draft.store||'outlet')} src={preview}/><figcaption>{draft.store}</figcaption></figure>}
+      {!travel && editing && <label className="ft-photo-input">
+        {needsPhotos?'Store photos (required)':'Replace photos and keep the previous set in history'}
+        <small>Choose up to 10 JPEG or PNG photos, 10 MB each and 20 MB total.</small>
+        <input type="file" multiple required={needsPhotos} disabled={busy} accept="image/jpeg,image/png"
+          onChange={event=>{
+            const selected=Array.from(event.target.files);
+            if(selected.length>10 || selected.reduce((total,f)=>total+f.size,0)>20971520 ||
+              selected.some(f=>f.size>10485760 || !['image/jpeg','image/png'].includes(f.type))) {
+              event.target.value='';setFiles([]);setError('Check photo types, count and sizes.');return;
+            }
+            setError('');setFiles(selected);
+          }}/>
+      </label>}
+      {!travel && <>
+        {!editing && needsPhotos && <p role="status">New store photos required. Edit this display to upload them.</p>}
+        <div className="ft-photo-grid">
+          {files.length?files.map((file,i)=><StorePhoto key={'new'+i} item={{file}}/>):
+            photos.filter(item=>item.current).map((item,i)=><StorePhoto key={item.id||i} serial={initial.serial} item={item}/>)}
+        </div>
+        {previous.length>0 && <details onToggle={event=>setHistory(event.currentTarget.open)}>
+          <summary>Store photo history</summary>
+          {history && <div className="ft-photo-grid">{previous.slice(0,historyLimit).map((item,i)=>
+            <StorePhoto key={item.id||i} serial={initial.serial} item={item}/>)}</div>}
+          {previous.length>historyLimit && <button type="button" onClick={()=>setHistoryLimit(n=>n+10)}>Show older photos</button>}
+        </details>}
+      </>}
       {error && <p role="alert" className="error">{error}</p>}
       <footer>{!editing && !demo && user.role==='SUPER_ADMIN' &&
         <button disabled={busy} className="red ft-delete" type="button" onClick={deleteActivity}>Delete {travel?'trip':'display'}</button>}

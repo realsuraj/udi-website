@@ -175,3 +175,10 @@
   .ft-legend strong { margin:0; }
   .ft-form { grid-template-columns:1fr; }
 }
+
+.ft-photo-input { display:grid; gap:6px; margin:16px 0; font-weight:600; }
+.ft-photo-input small { color:var(--muted); font-weight:400; }
+.ft-photo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr)); gap:12px; }
+.ft-photo-grid figure { margin:0 0 12px; min-width:0; }
+.ft-photo-grid figcaption { font-size:12px; color:var(--muted); }
+.ft-dialog summary { cursor:pointer; font-weight:600; }
