@@ -141,6 +141,8 @@
 .ft-visibility-heading b,.ft-visibility-meta > span > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ft-visibility-meta svg { width:13px; height:13px; margin-top:1px; color:var(--muted); }
 .ft-visibility-duration { color:var(--muted); font-variant-numeric:tabular-nums; }
+.ft-visibility-meta > .ft-visibility-duration > span { white-space:normal; text-wrap:balance; }
+.ft-visibility-duration time { white-space:nowrap; }
 .ft-visibility-brand { font-weight:650; }
 .ft-visibility-meta > .ft-visibility-city > span { white-space:normal; overflow-wrap:anywhere; }
 .ft-display-evidence { margin:12px 0 0; text-align:center; }
