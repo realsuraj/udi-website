@@ -192,7 +192,7 @@ function Exceptions({ stats }) {
         <button aria-label="Close exceptions" onClick={() => dialog.current.close()}><X/></button>
       </header>
     {!matching.length ? <Empty>{reason ? `No ${reason.toLowerCase()} exceptions.` : 'No priority exceptions in this selection.'}</Empty> : <>
-      <div className="field-table-scroll" role="region" aria-label="Action tracker records" tabIndex={0}><table><thead><tr><th>Issue</th><th>Record</th><th>ASM</th><th>City</th><th>Zone</th><th>Scheduled date</th><th>Tracker</th></tr></thead><tbody>{visible.map(({row, tracker, reason, date: target}) => <tr key={`${tracker}-${row.serial}-${reason}`}>
+      <div className="field-table-scroll" role="region" aria-label="Action tracker records" tabIndex={0}><table><thead><tr><th>Issue</th><th>Record</th><th>User</th><th>City</th><th>Zone</th><th>Scheduled date</th><th>Tracker</th></tr></thead><tbody>{visible.map(({row, tracker, reason, date: target}) => <tr key={`${tracker}-${row.serial}-${reason}`}>
         <td><span className="field-issue">{reason}</span></td><td><strong>#{row.serial}</strong> {row.store || row.purpose || 'Trip'}</td><td>{row.asmName || '—'}</td><td>{row.city || '—'}</td><td>{row.zone || 'Unassigned'}</td><td>{date(target)}</td>
         <td><a href={trackerLink(tracker, { zone: row.zone || 'Unassigned', channel: row.channel || (tracker === 'visibility' ? 'Unassigned' : '') })}>{trackerName[tracker]} <ArrowUpRight size={13}/></a></td>
       </tr>)}</tbody></table></div>
@@ -271,7 +271,7 @@ export default function FieldOpsDashboard({ year, setYear }) {
       </div>
       <div className="panel field-coverage">
         <span><MapPin/>Cities <strong>{count(m.cities)}</strong></span>
-        <span><UsersRound/>ASMs with activity <strong>{count(m.people)}</strong></span>
+        <span><UsersRound/>Users with activity <strong>{count(m.people)}</strong></span>
         <span><Camera/>Photo evidence <strong>{rate(m.evidenceRate)}</strong> <small>{count(m.evidence)} of {count(m.executedDisplays)} executed displays</small></span>
       </div>
       <div className="dashboard-grid field-dashboard-grid">
