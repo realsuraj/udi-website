@@ -36,46 +36,13 @@ function SettingsSwitch({ id, label, description, checked, onChange }) {
   </SettingsRow>;
 }
 
-function StorePhotoSettings() {
-  const path = '/admin/trackers/visibility/photo-policy';
-  const [days,setDays] = useState('');
-  const [busy,setBusy] = useState(true);
-  const [message,setMessage] = useState('');
-  const [error,setError] = useState('');
-  useEffect(() => {
-    const controller = new AbortController();
-    request(path,'GET',undefined,true,{signal:controller.signal})
-      .then(policy=>setDays(policy.days))
-      .catch(e=>{if(!controller.signal.aborted) setError(e.message);})
-      .finally(()=>{if(!controller.signal.aborted) setBusy(false);});
-    return ()=>controller.abort();
-  },[]);
-  async function save(event) {
-    event.preventDefault();
-    setBusy(true); setError(''); setMessage('');
-    try {
-      const policy = await request(path,'PUT',{days:Number(days)});
-      setDays(policy.days);
-      setMessage('Photo expiry saved.');
-    } catch(e) { setError(e.message); }
-    finally { setBusy(false); }
-  }
-  return <section className="settings-section" aria-label="Store visibility photos">
-    <SectionTitle title="Store visibility photos" description="After expiry, visitors must upload new photos. Older images stay in the store history."/>
-    <form className="settings-form" onSubmit={save}>
-      <fieldset className="settings-rows" disabled={busy}>
-        <SettingsRow id="photo-expiry" label="Photo expiry (days)" description="Applies to all stores from the time each photo set was uploaded.">
-          <input id="photo-expiry" type="number" required min="1" max="3650" value={days}
-            onChange={event=>{setDays(event.target.value);setMessage('');}}/>
-        </SettingsRow>
-      </fieldset>
-      <div className="settings-actions"><button className="blue" disabled={busy}><Save/>Save photo expiry</button><Status message={message} error={error}/></div>
-    </form>
-  </section>;
-}
-
-function InventoryScheduleSettings() {
-  const path = '/admin/settings/inventory-schedule';
+function ScheduleSettings({photos = false}) {
+  const prefix = photos ? 'store-photo' : 'inventory';
+  const title = photos ? 'Store visibility photos' : 'Inventory update schedule';
+  const description = photos
+    ? 'Photos expire at midnight IST on the selected day. Visitors must upload new photos after expiry. Previous photos stay in store history.'
+    : 'Control when promoters can edit Kiosk and Back office counts. All dates follow IST.';
+  const path = photos ? '/admin/trackers/visibility/photo-policy' : '/admin/settings/inventory-schedule';
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -87,7 +54,7 @@ function InventoryScheduleSettings() {
     request(path, 'GET', undefined, true, { signal: controller.signal }).then(setDraft)
       .catch(failure => { if (!controller.signal.aborted) setError(failure.message); });
     return () => controller.abort();
-  }, [reload]);
+  }, [reload, path]);
   function edit(field, value) {
     setDraft(current => ({ ...current, [field]: value }));
     setMessage(''); setError('');
@@ -96,33 +63,42 @@ function InventoryScheduleSettings() {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
       const { frequency, weekday, monthDay } = draft;
-      setDraft(await request(path, 'PUT', { frequency, weekday, monthDay }));
-      setMessage('Inventory schedule saved.');
+      const payload = { frequency, weekday, monthDay };
+      if (photos && frequency === 'CUSTOM') payload.days = Number(draft.days);
+      setDraft(await request(path, 'PUT', payload));
+      setMessage(photos ? 'Photo expiry saved.' : 'Inventory schedule saved.');
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
-  return <section className="settings-section" aria-label="Inventory update schedule">
-    <SectionTitle title="Inventory update schedule" description="Control when promoters can edit Kiosk and Back office counts. All dates follow IST." />
+  return <section className="settings-section" aria-label={title}>
+    <SectionTitle title={title} description={photos && draft?.frequency === 'CUSTOM'
+      ? 'Photos expire after the selected number of days from upload. Previous photos stay in store history.'
+      : description} />
     {draft ? <form className="settings-form" onSubmit={save}>
       <fieldset className="settings-rows" disabled={busy}>
-        <SettingsRow id="inventory-frequency" label="Update frequency">
-          <select id="inventory-frequency" value={draft.frequency} onChange={event => edit('frequency', event.target.value)}>
+        <SettingsRow id={prefix+'-frequency'} label={photos ? 'Photo expiry' : 'Update frequency'}>
+          <select id={prefix+'-frequency'} value={draft.frequency} onChange={event => edit('frequency', event.target.value)}>
             <option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option>
+            {photos && <option value="CUSTOM">Custom days</option>}
           </select>
         </SettingsRow>
-        {draft.frequency === 'WEEKLY' && <SettingsRow id="inventory-weekday" label="Update day">
-          <select id="inventory-weekday" value={draft.weekday} onChange={event => edit('weekday', Number(event.target.value))}>
+        {photos && draft.frequency === 'CUSTOM' && <SettingsRow id="store-photo-days" label="Days after upload">
+          <input id="store-photo-days" type="number" required min="1" max="3650" value={draft.days}
+            onChange={event => edit('days',event.target.value)} />
+        </SettingsRow>}
+        {draft.frequency === 'WEEKLY' && <SettingsRow id={prefix+'-weekday'} label={photos ? 'Expiry day' : 'Update day'}>
+          <select id={prefix+'-weekday'} value={draft.weekday} onChange={event => edit('weekday', Number(event.target.value))}>
             {days.map((day, index) => <option key={day} value={index + 1}>{day}</option>)}
           </select>
         </SettingsRow>}
-        {draft.frequency === 'MONTHLY' && <SettingsRow id="inventory-monthday" label="Day of month" description="Shorter months use their last day.">
-          <select id="inventory-monthday" value={draft.monthDay} onChange={event => edit('monthDay', Number(event.target.value))}>
+        {draft.frequency === 'MONTHLY' && <SettingsRow id={prefix+'-monthday'} label="Day of month" description="Shorter months use their last day.">
+          <select id={prefix+'-monthday'} value={draft.monthDay} onChange={event => edit('monthDay', Number(event.target.value))}>
             {Array.from({ length: 31 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}
           </select>
         </SettingsRow>}
       </fieldset>
-      <div className="settings-actions"><button className="blue" disabled={busy}><Save aria-hidden="true" />{busy ? 'Saving…' : 'Save schedule'}</button><Status message={message} error={error} /></div>
-    </form> : error ? <><Status error={error} /><button type="button" onClick={() => { setError(''); setReload(value => value + 1); }}>Retry</button></> : <p role="status">Loading inventory schedule…</p>}
+      <div className="settings-actions"><button className="blue" disabled={busy}><Save aria-hidden="true" />{busy ? 'Saving…' : photos ? 'Save photo expiry' : 'Save schedule'}</button><Status message={message} error={error} /></div>
+    </form> : error ? <><Status error={error} /><button type="button" onClick={() => { setError(''); setReload(value => value + 1); }}>Retry</button></> : <p role="status">Loading schedule…</p>}
   </section>;
 }
 
@@ -270,8 +246,8 @@ export default function SettingsPage({ navigation, children }) {
     {navigation}
     <div className="settings-page">
       <div className="panel settings-surface">
-        <StorePhotoSettings />
-        <InventoryScheduleSettings />
+        <ScheduleSettings photos />
+        <ScheduleSettings />
         <EmailSettings />
         {children}
       </div>
