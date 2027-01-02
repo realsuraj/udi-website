@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Eye, ImageOff, LayoutG
 import { request } from '../../../core/http/httpClient.js';
 import RowActions from '../../../shared/tables/RowActions.jsx';
 import { businessDateKey } from '../../../core/businessTime.js';
-import { calendar, channels, dates, displayMonthCount, displayPeriod, examples, filterRows, monthDays, monthRows, months, pad, statuses, titles, tone, weeks, zones } from '../calendar/fieldCalendar.js';
+import { calendar, channels, dates, dayLabel, displayMonthCount, displayPeriod, examples, filterRows, monthDays, monthRows, months, pad, statuses, titles, tone, weeks, zones } from '../calendar/fieldCalendar.js';
 import { indiaCities, indiaStates } from '../../../shared/forms/indiaLocations.js';
 import './field-trackers.css';
 
@@ -51,9 +51,10 @@ function VisibilityTimeline({year,month,rows,open,demo,add}) {
         <div className="ft-visibility-cards">
           {monthRows(rows,year,period).map(row=>{
             const photo = demo ? row.image : photos[row.serial];
-            const duration = displayDuration(row);
+            const start = dayLabel(row.start) + ' ' + row.start.slice(0,4);
+            const end = dayLabel(row.end) + ' ' + row.end.slice(0,4);
             return <button type="button" key={row.serial} className={'ft-visibility-card '+tone(row.status)}
-              aria-label={`${row.store}, type ${row.displayType || 'unspecified'}, duration ${duration}, brand ${row.brand || 'unspecified'}, city ${row.city || 'unspecified'}, ${row.status}`}
+              aria-label={`${row.store}, type ${row.displayType || 'unspecified'}, ${start} to ${end}, brand ${row.brand || 'unspecified'}, city ${row.city || 'unspecified'}, ${row.status}`}
               onClick={()=>open(row)}>
               <span className="ft-visibility-heading">
                 <b>{row.store}</b>
@@ -64,7 +65,9 @@ function VisibilityTimeline({year,month,rows,open,demo,add}) {
               </span>
               <span className="ft-visibility-meta">
                 <span><LayoutGrid aria-hidden="true" /><span>{row.displayType || '—'}</span></span>
-                <span className="ft-visibility-duration"><Clock3 aria-hidden="true" /><span>{duration}</span></span>
+                <span className="ft-visibility-duration"><Clock3 aria-hidden="true" /><span>
+                  <time dateTime={row.start}>{start}</time> to <time dateTime={row.end}>{end}</time>
+                </span></span>
                 <span className="ft-visibility-brand"><Tag aria-hidden="true" /><span>{row.brand || '—'}</span></span>
                 <span className="ft-visibility-city"><MapPin aria-hidden="true" /><span>{row.city || '—'}</span></span>
               </span>
