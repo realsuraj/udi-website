@@ -70,17 +70,17 @@ export default function AccountApprovals() {
     </div>
     <div className="tablewrap" tabIndex={0}>
       <table aria-busy={busy}>
-        <thead><tr><th>Name</th><th>Username</th><th>Requested role</th><th>Submitted (IST)</th><th>{history ? 'Status' : 'Actions'}</th></tr></thead>
+        <thead><tr><th>Name</th><th>Username</th><th>Email ID</th><th>Requested role</th><th>Submitted (IST)</th><th>{history ? 'Status' : 'Actions'}</th></tr></thead>
         <tbody>
           {rows.map(row => <tr key={row.id}>
-            <td><strong>{row.name}</strong></td><td>{row.login}</td><td>{roles[row.role]}</td>
+            <td><strong>{row.name}</strong></td><td>{row.login}</td><td>{row.email || '—'}</td><td>{roles[row.role]}</td>
             <td>{date.format(new Date(row.requested_at))}</td>
             <td>{history ? statuses[row.status] : <>
               <button className="green" disabled={busy} onClick={() => decide(row, true)}><Check />Approve</button>{' '}
               <button className="plain" disabled={busy} onClick={() => decide(row, false)}><X />Reject</button>
             </>}</td>
           </tr>)}
-          {!rows.length && <tr><td className="empty" colSpan={5}>{busy ? 'Loading requests…' : error ? 'Refresh to try again.' : history ? 'No reviewed requests yet.' : 'No requests awaiting approval.'}</td></tr>}
+          {!rows.length && <tr><td className="empty" colSpan={6}>{busy ? 'Loading requests…' : error ? 'Refresh to try again.' : history ? 'No reviewed requests yet.' : 'No requests awaiting approval.'}</td></tr>}
         </tbody>
       </table>
     </div>
